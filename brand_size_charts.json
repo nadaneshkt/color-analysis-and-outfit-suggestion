@@ -1,0 +1,277 @@
+{
+  "size_charts": {
+    "FABINDIA_MEN_TOP": {
+      "brand": "FabIndia",
+      "gender": "male",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"chest": 92, "waist": 84, "shoulder": 42, "length": 70, "sleeve": 60},
+        "S":  {"chest": 96, "waist": 88, "shoulder": 43, "length": 72, "sleeve": 61},
+        "M":  {"chest": 100, "waist": 92, "shoulder": 44, "length": 74, "sleeve": 62},
+        "L":  {"chest": 106, "waist": 98, "shoulder": 46, "length": 76, "sleeve": 63},
+        "XL": {"chest": 112, "waist": 104, "shoulder": 48, "length": 78, "sleeve": 64},
+        "XXL": {"chest": 118, "waist": 110, "shoulder": 50, "length": 80, "sleeve": 65}
+      }
+    },
+    "FABINDIA_MEN_BOTTOM": {
+      "brand": "FabIndia",
+      "gender": "male",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 76, "hip": 96, "inseam": 78, "rise": 26, "thigh": 56},
+        "S":  {"waist": 80, "hip": 100, "inseam": 79, "rise": 27, "thigh": 58},
+        "M":  {"waist": 84, "hip": 104, "inseam": 80, "rise": 28, "thigh": 60},
+        "L":  {"waist": 90, "hip": 110, "inseam": 81, "rise": 29, "thigh": 63},
+        "XL": {"waist": 96, "hip": 116, "inseam": 82, "rise": 30, "thigh": 66},
+        "XXL": {"waist": 102, "hip": 122, "inseam": 83, "rise": 31, "thigh": 69}
+      }
+    },
+    "ALLENSOLLY_MEN_TOP": {
+      "brand": "Allen Solly",
+      "gender": "male",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"chest": 90, "waist": 82, "shoulder": 41, "length": 69, "sleeve": 59},
+        "S":  {"chest": 94, "waist": 86, "shoulder": 42, "length": 71, "sleeve": 60},
+        "M":  {"chest": 98, "waist": 90, "shoulder": 43.5, "length": 73, "sleeve": 61},
+        "L":  {"chest": 104, "waist": 96, "shoulder": 45, "length": 75, "sleeve": 62},
+        "XL": {"chest": 110, "waist": 102, "shoulder": 47, "length": 77, "sleeve": 63},
+        "XXL": {"chest": 116, "waist": 108, "shoulder": 49, "length": 79, "sleeve": 64}
+      }
+    },
+    "ALLENSOLLY_MEN_BOTTOM": {
+      "brand": "Allen Solly",
+      "gender": "male",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 74, "hip": 94, "inseam": 77, "rise": 25, "thigh": 54},
+        "S":  {"waist": 78, "hip": 98, "inseam": 78, "rise": 26, "thigh": 56},
+        "M":  {"waist": 82, "hip": 102, "inseam": 79, "rise": 27, "thigh": 58},
+        "L":  {"waist": 88, "hip": 108, "inseam": 80, "rise": 28, "thigh": 61},
+        "XL": {"waist": 94, "hip": 114, "inseam": 81, "rise": 29, "thigh": 64},
+        "XXL": {"waist": 100, "hip": 120, "inseam": 82, "rise": 30, "thigh": 67}
+      }
+    },
+    "ROADSTER_MEN_TOP": {
+      "brand": "Roadster",
+      "gender": "male",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"chest": 94, "waist": 88, "shoulder": 44, "length": 71, "sleeve": 61},
+        "S":  {"chest": 98, "waist": 92, "shoulder": 45, "length": 73, "sleeve": 62},
+        "M":  {"chest": 102, "waist": 96, "shoulder": 46.5, "length": 75, "sleeve": 63},
+        "L":  {"chest": 108, "waist": 102, "shoulder": 48, "length": 77, "sleeve": 64},
+        "XL": {"chest": 114, "waist": 108, "shoulder": 50, "length": 79, "sleeve": 65},
+        "XXL": {"chest": 120, "waist": 114, "shoulder": 52, "length": 81, "sleeve": 66}
+      }
+    },
+    "ROADSTER_MEN_BOTTOM": {
+      "brand": "Roadster",
+      "gender": "male",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 78, "hip": 98, "inseam": 78, "rise": 26, "thigh": 57},
+        "S":  {"waist": 82, "hip": 102, "inseam": 79, "rise": 27, "thigh": 59},
+        "M":  {"waist": 86, "hip": 106, "inseam": 80, "rise": 28, "thigh": 61},
+        "L":  {"waist": 92, "hip": 112, "inseam": 81, "rise": 29, "thigh": 64},
+        "XL": {"waist": 98, "hip": 118, "inseam": 82, "rise": 30, "thigh": 67},
+        "XXL": {"waist": 104, "hip": 124, "inseam": 83, "rise": 31, "thigh": 70}
+      }
+    },
+    "HM_MEN_TOP": {
+      "brand": "H&M",
+      "gender": "male",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"chest": 88, "waist": 80, "shoulder": 40.5, "length": 68, "sleeve": 58},
+        "S":  {"chest": 92, "waist": 84, "shoulder": 41.5, "length": 70, "sleeve": 59},
+        "M":  {"chest": 96, "waist": 88, "shoulder": 42.5, "length": 72, "sleeve": 60},
+        "L":  {"chest": 102, "waist": 94, "shoulder": 44, "length": 74, "sleeve": 61},
+        "XL": {"chest": 108, "waist": 100, "shoulder": 46, "length": 76, "sleeve": 62},
+        "XXL": {"chest": 114, "waist": 106, "shoulder": 48, "length": 78, "sleeve": 63}
+      }
+    },
+    "HM_MEN_BOTTOM": {
+      "brand": "H&M",
+      "gender": "male",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 72, "hip": 92, "inseam": 77, "rise": 24.5, "thigh": 53},
+        "S":  {"waist": 76, "hip": 96, "inseam": 78, "rise": 25.5, "thigh": 55},
+        "M":  {"waist": 80, "hip": 100, "inseam": 79, "rise": 26.5, "thigh": 57},
+        "L":  {"waist": 86, "hip": 106, "inseam": 80, "rise": 27.5, "thigh": 60},
+        "XL": {"waist": 92, "hip": 112, "inseam": 81, "rise": 28.5, "thigh": 63},
+        "XXL": {"waist": 98, "hip": 118, "inseam": 82, "rise": 29.5, "thigh": 66}
+      }
+    },
+    "WFORWOMAN_WOMEN_TOP": {
+      "brand": "W for Woman",
+      "gender": "female",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"bust": 84, "waist": 68, "shoulder": 36, "length": 60, "sleeve": 55},
+        "S":  {"bust": 88, "waist": 72, "shoulder": 37, "length": 62, "sleeve": 56},
+        "M":  {"bust": 92, "waist": 76, "shoulder": 38, "length": 64, "sleeve": 57},
+        "L":  {"bust": 98, "waist": 82, "shoulder": 39.5, "length": 66, "sleeve": 58},
+        "XL": {"bust": 104, "waist": 88, "shoulder": 41, "length": 68, "sleeve": 59},
+        "XXL": {"bust": 110, "waist": 94, "shoulder": 42.5, "length": 70, "sleeve": 60}
+      }
+    },
+    "WFORWOMAN_WOMEN_BOTTOM": {
+      "brand": "W for Woman",
+      "gender": "female",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 66, "hip": 90, "inseam": 74, "rise": 24, "thigh": 50},
+        "S":  {"waist": 70, "hip": 94, "inseam": 75, "rise": 25, "thigh": 52},
+        "M":  {"waist": 74, "hip": 98, "inseam": 76, "rise": 26, "thigh": 54},
+        "L":  {"waist": 80, "hip": 104, "inseam": 77, "rise": 27, "thigh": 56},
+        "XL": {"waist": 86, "hip": 110, "inseam": 78, "rise": 28, "thigh": 58},
+        "XXL": {"waist": 92, "hip": 116, "inseam": 79, "rise": 29, "thigh": 60}
+      }
+    },
+    "WFORWOMAN_WOMEN_DRAPE": {
+      "brand": "W for Woman",
+      "gender": "female",
+      "garment_type": "drape",
+      "measurements_cm": {
+        "XS": {"bust": 84, "waist": 68, "hip": 90, "length": 550},
+        "S":  {"bust": 88, "waist": 72, "hip": 94, "length": 555},
+        "M":  {"bust": 92, "waist": 76, "hip": 98, "length": 560},
+        "L":  {"bust": 98, "waist": 82, "hip": 104, "length": 565},
+        "XL": {"bust": 104, "waist": 88, "hip": 110, "length": 570},
+        "XXL": {"bust": 110, "waist": 94, "hip": 116, "length": 575}
+      }
+    },
+    "BIBA_WOMEN_TOP": {
+      "brand": "Biba",
+      "gender": "female",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"bust": 86, "waist": 70, "shoulder": 36.5, "length": 61, "sleeve": 55},
+        "S":  {"bust": 90, "waist": 74, "shoulder": 37.5, "length": 63, "sleeve": 56},
+        "M":  {"bust": 94, "waist": 78, "shoulder": 38.5, "length": 65, "sleeve": 57},
+        "L":  {"bust": 100, "waist": 84, "shoulder": 40, "length": 67, "sleeve": 58},
+        "XL": {"bust": 106, "waist": 90, "shoulder": 41.5, "length": 69, "sleeve": 59},
+        "XXL": {"bust": 112, "waist": 96, "shoulder": 43, "length": 71, "sleeve": 60}
+      }
+    },
+    "BIBA_WOMEN_BOTTOM": {
+      "brand": "Biba",
+      "gender": "female",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 68, "hip": 92, "inseam": 75, "rise": 24.5, "thigh": 51},
+        "S":  {"waist": 72, "hip": 96, "inseam": 76, "rise": 25.5, "thigh": 53},
+        "M":  {"waist": 76, "hip": 100, "inseam": 77, "rise": 26.5, "thigh": 55},
+        "L":  {"waist": 82, "hip": 106, "inseam": 78, "rise": 27.5, "thigh": 57},
+        "XL": {"waist": 88, "hip": 112, "inseam": 79, "rise": 28.5, "thigh": 59},
+        "XXL": {"waist": 94, "hip": 118, "inseam": 80, "rise": 29.5, "thigh": 61}
+      }
+    },
+    "BIBA_WOMEN_DRAPE": {
+      "brand": "Biba",
+      "gender": "female",
+      "garment_type": "drape",
+      "measurements_cm": {
+        "XS": {"bust": 86, "waist": 70, "hip": 92, "length": 550},
+        "S":  {"bust": 90, "waist": 74, "hip": 96, "length": 555},
+        "M":  {"bust": 94, "waist": 78, "hip": 100, "length": 560},
+        "L":  {"bust": 100, "waist": 84, "hip": 106, "length": 565},
+        "XL": {"bust": 106, "waist": 90, "hip": 112, "length": 570},
+        "XXL": {"bust": 112, "waist": 96, "hip": 118, "length": 575}
+      }
+    },
+    "FABINDIA_WOMEN_TOP": {
+      "brand": "FabIndia",
+      "gender": "female",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"bust": 82, "waist": 66, "shoulder": 35.5, "length": 59, "sleeve": 54},
+        "S":  {"bust": 86, "waist": 70, "shoulder": 36.5, "length": 61, "sleeve": 55},
+        "M":  {"bust": 90, "waist": 74, "shoulder": 37.5, "length": 63, "sleeve": 56},
+        "L":  {"bust": 96, "waist": 80, "shoulder": 39, "length": 65, "sleeve": 57},
+        "XL": {"bust": 102, "waist": 86, "shoulder": 40.5, "length": 67, "sleeve": 58},
+        "XXL": {"bust": 108, "waist": 92, "shoulder": 42, "length": 69, "sleeve": 59}
+      }
+    },
+    "FABINDIA_WOMEN_BOTTOM": {
+      "brand": "FabIndia",
+      "gender": "female",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 64, "hip": 88, "inseam": 73, "rise": 23.5, "thigh": 49},
+        "S":  {"waist": 68, "hip": 92, "inseam": 74, "rise": 24.5, "thigh": 51},
+        "M":  {"waist": 72, "hip": 96, "inseam": 75, "rise": 25.5, "thigh": 53},
+        "L":  {"waist": 78, "hip": 102, "inseam": 76, "rise": 26.5, "thigh": 55},
+        "XL": {"waist": 84, "hip": 108, "inseam": 77, "rise": 27.5, "thigh": 57},
+        "XXL": {"waist": 90, "hip": 114, "inseam": 78, "rise": 28.5, "thigh": 59}
+      }
+    },
+    "FABINDIA_WOMEN_DRAPE": {
+      "brand": "FabIndia",
+      "gender": "female",
+      "garment_type": "drape",
+      "measurements_cm": {
+        "XS": {"bust": 82, "waist": 66, "hip": 88, "length": 550},
+        "S":  {"bust": 86, "waist": 70, "hip": 92, "length": 555},
+        "M":  {"bust": 90, "waist": 74, "hip": 96, "length": 560},
+        "L":  {"bust": 96, "waist": 80, "hip": 102, "length": 565},
+        "XL": {"bust": 102, "waist": 86, "hip": 108, "length": 570},
+        "XXL": {"bust": 108, "waist": 92, "hip": 114, "length": 575}
+      }
+    },
+    "ALLENSOLLY_WOMEN_TOP": {
+      "brand": "Allen Solly",
+      "gender": "female",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"bust": 85, "waist": 69, "shoulder": 36, "length": 60, "sleeve": 55},
+        "S":  {"bust": 89, "waist": 73, "shoulder": 37, "length": 62, "sleeve": 56},
+        "M":  {"bust": 93, "waist": 77, "shoulder": 38, "length": 64, "sleeve": 57},
+        "L":  {"bust": 99, "waist": 83, "shoulder": 39.5, "length": 66, "sleeve": 58},
+        "XL": {"bust": 105, "waist": 89, "shoulder": 41, "length": 68, "sleeve": 59},
+        "XXL": {"bust": 111, "waist": 95, "shoulder": 42.5, "length": 70, "sleeve": 60}
+      }
+    },
+    "ALLENSOLLY_WOMEN_BOTTOM": {
+      "brand": "Allen Solly",
+      "gender": "female",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 67, "hip": 91, "inseam": 74, "rise": 24, "thigh": 50},
+        "S":  {"waist": 71, "hip": 95, "inseam": 75, "rise": 25, "thigh": 52},
+        "M":  {"waist": 75, "hip": 99, "inseam": 76, "rise": 26, "thigh": 54},
+        "L":  {"waist": 81, "hip": 105, "inseam": 77, "rise": 27, "thigh": 56},
+        "XL": {"waist": 87, "hip": 111, "inseam": 78, "rise": 28, "thigh": 58},
+        "XXL": {"waist": 93, "hip": 117, "inseam": 79, "rise": 29, "thigh": 60}
+      }
+    },
+    "HM_WOMEN_TOP": {
+      "brand": "H&M",
+      "gender": "female",
+      "garment_type": "top",
+      "measurements_cm": {
+        "XS": {"bust": 82, "waist": 66, "shoulder": 35.5, "length": 59, "sleeve": 54},
+        "S":  {"bust": 86, "waist": 70, "shoulder": 36.5, "length": 61, "sleeve": 55},
+        "M":  {"bust": 90, "waist": 74, "shoulder": 37.5, "length": 63, "sleeve": 56},
+        "L":  {"bust": 96, "waist": 80, "shoulder": 39, "length": 65, "sleeve": 57},
+        "XL": {"bust": 102, "waist": 86, "shoulder": 40.5, "length": 67, "sleeve": 58},
+        "XXL": {"bust": 108, "waist": 92, "shoulder": 42, "length": 69, "sleeve": 59}
+      }
+    },
+    "HM_WOMEN_BOTTOM": {
+      "brand": "H&M",
+      "gender": "female",
+      "garment_type": "bottom",
+      "measurements_cm": {
+        "XS": {"waist": 64, "hip": 88, "inseam": 73, "rise": 23.5, "thigh": 49},
+        "S":  {"waist": 68, "hip": 92, "inseam": 74, "rise": 24.5, "thigh": 51},
+        "M":  {"waist": 72, "hip": 96, "inseam": 75, "rise": 25.5, "thigh": 53},
+        "L":  {"waist": 78, "hip": 102, "inseam": 76, "rise": 26.5, "thigh": 55},
+        "XL": {"waist": 84, "hip": 108, "inseam": 77, "rise": 27.5, "thigh": 57},
+        "XXL": {"waist": 90, "hip": 114, "inseam": 78, "rise": 28.5, "thigh": 59}
+      }
+    }
+  }
+}

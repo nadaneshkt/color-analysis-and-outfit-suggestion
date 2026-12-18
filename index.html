@@ -1,0 +1,3035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Color Analysis</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #FAF7F4;
+      color: #1A1A1A;
+      min-height: 100vh;
+      padding: 1.25rem 1rem;
+      overflow-x: hidden;
+      max-width: 100vw;
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #777;
+      margin-bottom: 2rem;
+    }
+
+    /* Upload */
+    .upload-zone {
+      width: 100%;
+      min-height: 44px;
+      border: 1.5px dashed #C8B8A8;
+      border-radius: 12px;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .upload-zone:hover { background: #F5EFE8; }
+    .upload-zone img {
+      max-width: 160px;
+      max-height: 160px;
+      border-radius: 10px;
+      object-fit: cover;
+      margin-bottom: 0.75rem;
+    }
+    .upload-label {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+    }
+    .upload-hint {
+      font-size: 14px;
+      color: #999;
+    }
+
+    /* Category */
+    .section-label {
+      font-size: 14px;
+      color: #999;
+      margin: 1.25rem 0 0.6rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .cat-grid:not(#catGridResult) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .cat-btn {
+      min-height: 44px;
+      padding: 10px 8px;
+      border: 1px solid #E0D5C8;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 14px;
+      color: #555;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cat-btn.active {
+      border-color: #8B4513;
+      background: #FDF0E6;
+      color: #8B4513;
+      font-weight: 600;
+    }
+
+    /* Analyze button */
+    .analyze-btn {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 1.25rem;
+      padding: 14px 16px;
+      background: #8B4513;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .analyze-btn:hover { opacity: 0.88; }
+    .analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Loading */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 2rem 1rem;
+      color: #8B4513;
+      font-size: 14px;
+    }
+
+    /* Error */
+    .error-box {
+      display: none;
+      background: #FEE;
+      border: 1px solid #FCC;
+      border-radius: 8px;
+      padding: 1rem;
+      color: #C00;
+      font-size: 14px;
+      margin-top: 1rem;
+      word-break: break-word;
+    }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid #EDE5DA;
+      margin: 1.75rem 0;
+    }
+
+    /* Results */
+    #results { display: none; }
+
+    .season-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .season-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #FDF0E6;
+      border: 1px solid #D2691E;
+      color: #8B4513;
+      font-size: 14px;
+      font-weight: 600;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .season-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #8B4513;
+    }
+
+    .hex-pill {
+      font-family: monospace;
+      font-size: 14px;
+      background: #F0EAE2;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #555;
+      max-width: 100%;
+      word-break: break-all;
+    }
+
+    .conf-text {
+      font-size: 14px;
+      color: #999;
+      flex: 1 1 100%;
+    }
+
+    .start-over-btn {
+      margin-left: auto;
+      padding: 5px 10px;
+      border: 1px solid #E0D5C8;
+      border-radius: 999px;
+      background: #fff;
+      color: #777;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .start-over-btn:hover {
+      color: #8B4513;
+      border-color: #8B4513;
+    }
+
+    /* Palette */
+    .palette-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .swatch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+
+    .swatch-circle {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.08);
+      flex-shrink: 0;
+    }
+
+    .swatch-name {
+      font-size: 14px;
+      color: #888;
+      text-align: center;
+      max-width: 64px;
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    .avoid .swatch-circle { opacity: 0.45; }
+    .avoid .swatch-name { text-decoration: line-through; }
+
+    /* Outfit cards */
+    .outfit-card {
+      width: 100%;
+      background: #fff;
+      border: 1px solid #EDE5DA;
+      border-radius: 12px;
+      padding: 1rem 1.125rem;
+      margin-bottom: 10px;
+    }
+
+    .outfit-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .outfit-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #F5EFE8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #8B4513;
+      flex-shrink: 0;
+    }
+
+    .outfit-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1A1A1A;
+      line-height: 1.4;
+      word-break: break-word;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .outfit-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .outfit-detail {
+      font-size: 14px;
+      color: #555;
+      line-height: 1.4;
+      word-break: break-word;
+      min-width: 0;
+    }
+
+    .outfit-detail strong {
+      color: #1A1A1A;
+    }
+
+    .hex-code {
+      font-family: monospace;
+      font-size: 14px;
+      color: #AAA;
+      margin-left: 4px;
+    }
+
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .tag {
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #E0D5C8;
+      color: #888;
+      background: #FAF7F4;
+    }
+
+    .why-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: #FDF6F0;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #7A5C3A;
+      border-left: 2px solid #8B4513;
+      line-height: 1.5;
+    }
+
+    /* Catalog combination cards */
+    .catalog-card {
+      width: 100%;
+      background: #fff;
+      border: 1px solid #EDE5DA;
+      border-radius: 12px;
+      padding: 1rem 1.125rem;
+      margin-bottom: 12px;
+    }
+
+    .catalog-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .catalog-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #E8F5E9;
+      border: 1px solid #4CAF50;
+      color: #2E7D32;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .catalog-items {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .catalog-item {
+      background: #FAF7F4;
+      border: 1px solid #EDE5DA;
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .catalog-item-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .catalog-color-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .catalog-item-info {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.3;
+    }
+
+    .catalog-item-info strong {
+      color: #1A1A1A;
+      font-size: 13px;
+    }
+
+    .catalog-price {
+      font-weight: 600;
+      color: #8B4513;
+    }
+
+    .catalog-marketplace {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #E0D5C8;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    .catalog-harmony {
+      padding: 8px 10px;
+      background: #FDF6F0;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #7A5C3A;
+      border-left: 2px solid #8B4513;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .preview-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      background: #8B4513;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .preview-btn:hover { opacity: 0.88; }
+
+    .external-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: #8B4513;
+      text-decoration: none;
+      margin-top: 8px;
+      padding: 4px 8px;
+      border: 1px solid #8B4513;
+      border-radius: 6px;
+    }
+    .external-link:hover { background: #FDF0E6; }
+
+    /* Draping Options */
+    .drape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .drape-option {
+      position: relative;
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      display: flex;
+      flex-direction: column;
+    }
+    .drape-option img {
+      width: 100%;
+      height: auto;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    .drape-option:hover { 
+      border-color: rgba(139, 69, 19, 0.4); 
+    }
+    .drape-option.chosen { 
+      border-color: #8B4513; 
+      box-shadow: 0 0 0 2px rgba(139, 69, 19, 0.2);
+      background: rgba(139, 69, 19, 0.03);
+    }
+    .drape-label {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .next-drape-btn {
+      margin-top: 12px;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      background: #8B4513;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .next-drape-btn:hover { opacity: 0.88; background: #A0522D; }
+    .next-drape-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .next-drape-btn.ready { opacity: 1; cursor: pointer; }
+    .next-drape-btn.ready:hover { opacity: 0.88; background: #A0522D; }
+
+    .drape-progress {
+      text-align: right;
+      font-size: 0.75rem;
+      color: #999;
+      margin-bottom: 8px;
+    }
+    .drape-instruction {
+      font-size: 0.85rem;
+      color: #666;
+      background: #FDF6F0;
+      border-left: 2px solid #8B4513;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .drape-label {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    /* Feedback */
+    .feedback-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 1.5rem;
+    }
+
+    .feedback-btn {
+      flex: 1;
+      min-height: 44px;
+      padding: 11px 8px;
+      border: 1px solid #E0D5C8;
+      border-radius: 10px;
+      background: #fff;
+      font-size: 14px;
+      color: #555;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .feedback-btn:hover { background: #F5EFE8; }
+    .feedback-btn.yes { border-color: #8B4513; color: #8B4513; }
+    .feedback-btn.yes:hover { background: #FDF0E6; }
+
+    /* Preview Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 90vw;
+      max-height: 90vh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #EDE5DA;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1A1A1A;
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #F5EFE8;
+      color: #8B4513;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .modal-close:hover { background: #E8D5C0; }
+
+    .modal-body {
+      padding: 1rem;
+      overflow-y: auto;
+      overflow-x: hidden;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 2.5D Preview Canvas */
+    .preview-canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3/4;
+      background: #F5EFE8;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .preview-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #555;
+    }
+
+    .control-input {
+      padding: 10px 12px;
+      border: 1px solid #E0D5C8;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .control-select {
+      padding: 10px 12px;
+      border: 1px solid #E0D5C8;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .control-range {
+      width: 100%;
+      accent-color: #8B4513;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #999;
+      margin-top: 2px;
+    }
+
+    .fit-diagnostics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .fit-card {
+      background: #FAF7F4;
+      border: 1px solid #EDE5DA;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .fit-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .fit-too-tight { background: #FEE; color: #C00; border: 1px solid #FCC; }
+    .fit-slim { background: #FFF3E0; color: #E65100; border: 1px solid #FFE0B2; }
+    .fit-ideal { background: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9; }
+    .fit-relaxed { background: #E3F2FD; color: #1565C0; border: 1px solid #BBDEFB; }
+    .fit-oversized { background: #F3E5F5; color: #7B1FA2; border: 1px solid #E1BEE7; }
+
+    .fit-desc {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.3;
+    }
+
+    .cross-brand-table {
+      background: #FAF7F4;
+      border: 1px solid #EDE5DA;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 1rem;
+    }
+
+    .cross-brand-table-wrapper {
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .cross-brand-header {
+      display: grid;
+      grid-template-columns: 1fr repeat(6, 1fr);
+      padding: 0;
+      background: #F5EFE8;
+      font-size: 11px;
+      font-weight: 600;
+      color: #555;
+      border-bottom: 1px solid #EDE5DA;
+      white-space: nowrap;
+    }
+
+    .cross-brand-row {
+      display: grid;
+      grid-template-columns: 1fr repeat(6, 1fr);
+      padding: 0;
+      font-size: 12px;
+      color: #555;
+      border-bottom: 1px solid #EDE5DA;
+      white-space: nowrap;
+    }
+    .cross-brand-row:last-child { border-bottom: none; }
+    .cross-brand-row:nth-child(even) { background: #fff; }
+
+    .cross-brand-brand { font-weight: 500; color: #1A1A1A; }
+
+    /* Ensure cells have proper padding and text alignment */
+    .cross-brand-header > div,
+    .cross-brand-row > div {
+      padding: 6px 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    /* Preview Modal Tabs — compact, centered pill bar */
+    .preview-tabs {
+      display: flex;
+      width: fit-content;
+      gap: 4px;
+      padding: 3px;
+      background: #f1ede8;
+      border-radius: 999px;
+      margin: 12px auto;
+      flex: 0 0 auto;
+    }
+    .preview-tab {
+      width: auto !important;
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 600;
+      border-radius: 999px;
+      border: none;
+      white-space: nowrap;
+      background: transparent;
+      color: #777;
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .preview-tab:hover { color: #444; background: rgba(139, 69, 19, 0.12); }
+    .preview-tab.active {
+      color: #1A1A1A;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+
+    .preview-tab-panel {
+      display: none;
+    }
+    .preview-tab-panel.active {
+      display: block;
+    }
+
+    /* Ensure inactive tab is hidden even on desktop */
+    .preview-tab-panel:not(.active) {
+      display: none !important;
+    }
+
+    /* Recolor Preview Styles */
+    .recolor-preview-wrap {
+      width: 100%;
+    }
+
+    .recolor-comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .recolor-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .recolor-panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+    }
+
+    .recolor-image-wrap {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 8px;
+      background: #F5EFE8;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .recolor-image-wrap img {
+      width: 100%;
+      height: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Quick palette swatch row */
+    .recolor-palette-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 8px 0 4px;
+    }
+    .recolor-palette-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .recolor-palette-swatch:hover {
+      transform: scale(1.12);
+      border-color: #8B4513;
+      box-shadow: 0 2px 6px rgba(139, 69, 19, 0.25);
+    }
+    .recolor-palette-swatch.active {
+      border-color: #8B4513;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #8B4513;
+    }
+
+    .recolor-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 1rem;
+      background: #FAF7F4;
+      border: 1px solid #EDE5DA;
+      border-radius: 12px;
+    }
+
+    .recolor-controls .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .color-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+
+    .recolor-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 12px 16px;
+      background: #8B4513;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .recolor-btn:hover:not(:disabled) { opacity: 0.88; }
+    .recolor-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .recolor-btn .spinner { font-size: 16px; animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .recolor-loading {
+      display: none;
+      text-align: center;
+      padding: 8px;
+      color: #8B4513;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .recolor-loading.visible { display: block; }
+
+    .recolor-info {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #FDF6F0;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #7A5C3A;
+      border-left: 2px solid #8B4513;
+      text-align: center;
+    }
+
+    .recolor-tip {
+      margin: -4px 0 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #8B4513;
+      text-align: center;
+    }
+
+    /* AI Virtual Try-On Styles */
+    .vton-preview-wrap {
+      width: 100%;
+    }
+
+    .vton-comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .vton-image-wrap {
+      max-height: 300px;
+    }
+
+    .vton-image-wrap img {
+      width: 100%;
+      height: auto;
+      max-height: 300px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .vton-note {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      background: #F5EFE8;
+      border-radius: 8px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #7A5C3A;
+      text-align: center;
+    }
+
+    .vton-error {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      background: #FDECEC;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #A33A3A;
+      text-align: center;
+    }
+
+    .vton-controls input[type="file"] {
+      width: 100%;
+      font-size: 12px;
+      box-sizing: border-box;
+    }
+
+    /* Mobile: stack recolor comparison */
+    @media (max-width: 599px) {
+      .recolor-comparison,
+      .vton-comparison {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Body measurements form — always a clean 2x2 grid */
+    .measurements-form {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 1rem;
+      background: #FAF7F4;
+      border: 1px solid #EDE5DA;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .measurements-form .control-group:last-child {
+      grid-column: span 2;
+      min-width: 0;
+    }
+
+    .measurements-form .control-group {
+      min-width: 0;
+    }
+
+    .measurements-form .control-input,
+    .measurements-form .control-select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* Desktop: 600px and above */
+    @media (min-width: 600px) {
+      body {
+        padding: 2rem 1rem;
+        font-size: 16px;
+      }
+
+      h1 {
+        font-size: 1.4rem;
+      }
+
+      .subtitle {
+        font-size: 0.9rem;
+      }
+
+      .upload-zone {
+        padding: 2.5rem 1rem;
+      }
+
+      .upload-label {
+        font-size: 0.95rem;
+      }
+
+      .upload-hint {
+        font-size: 0.8rem;
+      }
+
+      .loading,
+      .error-box {
+        font-size: 0.9rem;
+      }
+
+      .section-label {
+        font-size: 0.8rem;
+      }
+
+      .cat-grid:not(#catGridResult) {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #catGridResult.cat-grid,
+      .cat-grid#catGridResult {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .cat-btn {
+        font-size: 0.8rem;
+        min-height: auto;
+        padding: 10px 4px;
+      }
+
+      .analyze-btn {
+        font-size: 0.95rem;
+        min-height: auto;
+        padding: 13px;
+      }
+
+      .season-badge {
+        font-size: 0.85rem;
+        flex: 0 1 auto;
+      }
+
+      .hex-pill {
+        font-size: 0.8rem;
+      }
+
+      .conf-text {
+        font-size: 0.78rem;
+        flex: 0 1 auto;
+      }
+
+      .swatch-circle {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        min-height: 38px;
+      }
+
+      .swatch-name {
+        font-size: 0.68rem;
+        max-width: 48px.
+      }
+
+      .outfit-name {
+        font-size: 0.9rem;
+      }
+
+      .outfit-detail {
+        font-size: 0.82rem;
+      }
+
+      .hex-code {
+        font-size: 0.72rem;
+      }
+
+      .tag {
+        font-size: 0.72rem;
+        padding: 2px 8px;
+      }
+
+      .why-box {
+        font-size: 0.78rem;
+        padding: 8px 10px;
+      }
+
+      .feedback-btn {
+        font-size: 0.85rem;
+        min-height: auto;
+      }
+
+      .drape-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .drape-option {
+        padding: 24px;
+      }
+
+      .drape-title {
+        font-size: 0.85rem;
+      }
+
+      .drape-instruction {
+        font-size: 0.82rem;
+        padding: 8px 12px;
+      }
+
+      .drape-label {
+        font-size: 0.78rem;
+      }
+
+      .drape-progress {
+        font-size: 0.75rem;
+      }
+
+      .draping-section > p:not([class]) {
+        font-size: 0.8rem;
+      }
+
+      #feedbackMsg {
+        font-size: 0.72rem;
+      }
+
+      .confirm-btn {
+        min-height: auto;
+        font-size: 0.95rem;
+      }
+
+      .option-btn {
+        min-height: auto;
+        font-size: 0.82rem;
+      }
+
+      .catalog-items {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .controls-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .fit-diagnostics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .cross-brand-header {
+        grid-template-columns: 1fr repeat(6, 1fr);
+      }
+
+      .cross-brand-row {
+        grid-template-columns: 1fr repeat(6, 1fr);
+      }
+
+      /* Keep the measurements card a 2x2 grid on desktop too */
+      .measurements-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      .measurements-form .control-group:last-child {
+        grid-column: span 2;
+      }
+
+      .modal-content {
+        max-width: 800px;
+      }
+
+      .modal-body {
+        display: flex;
+        flex-direction: column;
+        max-height: none;
+        height: 70vh;
+      }
+
+      /* On desktop, the fit tab uses a 2-column layout inside */
+      .preview-tab-panel#tab-fit.active {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 1rem;
+        height: 100%;
+      }
+
+      /* On desktop, recolor tab uses full width */
+      .preview-tab-panel#tab-recolor.active {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      .preview-canvas-wrap {
+        aspect-ratio: 3/4;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>AI Color Analysis</h1>
+  <p class="subtitle">Upload your photo — we'll find your season and outfit combinations</p>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+    <div id="previewWrap">
+      <div style="font-size:2rem; margin-bottom:0.5rem;">📷</div>
+      <p class="upload-label">Upload your photo</p>
+      <p class="upload-hint">Clear lighting · Face forward · No filters</p>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+
+  <!-- Gender -->
+  <p class="section-label" style="margin-top:1rem">I am</p>
+  <div class="cat-grid" style="grid-template-columns:1fr 1fr">
+      <div class="cat-btn active" id="genderMale"
+          onclick="selectGender(this,'male')">👨 Male</div>
+      <div class="cat-btn" id="genderFemale"
+          onclick="selectGender(this,'female')">👩 Female</div>
+  </div>
+
+  <button class="analyze-btn" id="analyzeBtn" disabled>Analyze my colors</button>
+
+  <div class="loading" id="loading">
+    ⏳ Analyzing your skin tone and building outfit recommendations...
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Results -->
+  <div id="results">
+      <hr class="divider">
+
+      <div class="season-row">
+        <span class="season-badge"><span class="season-dot"></span><span id="seasonLabel"></span></span>
+        <span class="hex-pill" id="hexLabel"></span>
+        <button class="start-over-btn" id="startOverBtn" onclick="startOver()">Start Over</button>
+        <span class="conf-text" id="confLabel"></span>
+      </div>
+
+      <p class="section-label">Your best colors</p>
+      <div class="palette-row" id="bestPalette"></div>
+
+      <p class="section-label" style="margin-top:1rem;">Colors to avoid</p>
+      <div class="palette-row avoid" id="avoidPalette"></div>
+
+      <hr class="divider">
+
+      <p class="section-label" id="catSelectLabel" style="display:none">Choose a style</p>
+      <div class="cat-grid" id="catGridResult" style="display:none">
+          <div class="cat-btn active" data-cat="formal"
+              onclick="switchCategory(this,'formal')">Formal</div>
+          <div class="cat-btn" data-cat="casual"
+              onclick="switchCategory(this,'casual')">Casual</div>
+          <div class="cat-btn" data-cat="semi_formal"
+              onclick="switchCategory(this,'semi_formal')">Semi-formal</div>
+          <div class="cat-btn" data-cat="streetwear"
+              onclick="switchCategory(this,'streetwear')">Streetwear</div>
+      </div>
+
+      <p class="section-label" id="outfitLabel" style="display:none">Outfit combinations</p>
+      <div id="outfitCards"></div>
+
+      <div class="feedback-row">
+        <div class="feedback-btn yes" id="feedbackYes">✓ &nbsp;This helped me</div>
+        <div class="feedback-btn" id="feedbackNo">✗ &nbsp;Not accurate</div>
+      </div>
+
+      <p style="color:#BBB;text-align:center;margin-top:0.75rem;" id="feedbackMsg"></p>
+  </div>
+  <div class="draping-section" id="drapingSection">
+    <hr class="divider">
+    <p class="drape-title">Visual Color Check</p>
+    <p style="color:#999;margin-bottom:1rem">
+      Look at your face under each color — answer what you observe, not what you prefer.
+    </p>
+    <div id="drapeContent"></div>
+  </div>
+
+</div>
+
+<!-- Preview Modal -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle">Preview on Me</h3>
+      <button class="modal-close" onclick="closePreviewModal()">&times;</button>
+    </div>
+    <!-- Tab Navigation - OUTSIDE modal-body so it's not affected by the 2-column grid -->
+    <div class="preview-tabs">
+      <button class="preview-tab active" data-tab="fit" onclick="switchPreviewTab('fit')">2.5D Fit &amp; Size Preview</button>
+      <button class="preview-tab" data-tab="recolor" onclick="switchPreviewTab('recolor')">My Photo Color Preview</button>
+      <button class="preview-tab" data-tab="vton" onclick="switchPreviewTab('vton')">AI Try-On (Beta)</button>
+    </div>
+    <div class="modal-body">
+      
+      <!-- Tab: 2.5D Fit & Size Preview -->
+      <div class="preview-tab-panel active" id="tab-fit">
+        <!-- Left: Canvas -->
+        <div class="preview-canvas-wrap">
+          <svg class="preview-canvas" id="previewSVG" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <!-- Right: Controls (on desktop, below on mobile) -->
+        <div class="controls-panel">
+          <!-- Body Measurements -->
+          <div class="measurements-form" id="measurementsForm">
+            <div class="control-group">
+              <label class="control-label" for="heightInput">Height (cm)</label>
+              <input type="number" class="control-input" id="heightInput" min="140" max="210" step="1">
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="weightInput">Weight (kg)</label>
+              <input type="number" class="control-input" id="weightInput" min="40" max="150" step="1">
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="bodyShapeSelect">Body Shape</label>
+              <select class="control-select" id="bodyShapeSelect"></select>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="easePreferenceSelect">Ease Preference</label>
+              <select class="control-select" id="easePreferenceSelect">
+                <option value="slim">Slim / Tailored</option>
+                <option value="regular" selected>Regular / Classic</option>
+                <option value="relaxed">Relaxed / Comfortable</option>
+              </select>
+            </div>
+            <div class="control-group" style="grid-column: span 2;">
+              <div class="form-group-title">Custom Measurements (optional)</div>
+              <div class="controls-grid" id="customMeasurementsGrid"></div>
+            </div>
+          </div>
+
+          <!-- Size Controls -->
+          <div class="controls-grid">
+            <div class="control-group">
+              <label class="control-label" for="topSizeSelect">Top Size</label>
+              <select class="control-select" id="topSizeSelect"></select>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="bottomSizeSelect">Bottom Size</label>
+              <select class="control-select" id="bottomSizeSelect"></select>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="bodyShapeControl">Body Shape</label>
+              <select class="control-select" id="bodyShapeControl"></select>
+            </div>
+          </div>
+
+          <!-- Fit Diagnostics -->
+          <div class="fit-diagnostics" id="fitDiagnostics"></div>
+
+          <!-- Cross-Brand Size Table -->
+          <div class="cross-brand-table" id="crossBrandTable">
+            <div class="cross-brand-table-wrapper">
+              <div class="cross-brand-header">
+                <div>Garment</div>
+                <div>FabIndia</div>
+                <div>Allen Solly</div>
+                <div>Roadster</div>
+                <div>H&amp;M</div>
+                <div>W for Woman</div>
+                <div>Biba</div>
+              </div>
+              <div class="cross-brand-body" id="crossBrandBody"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tab: My Photo Color Preview -->
+      <div class="preview-tab-panel" id="tab-recolor">
+        <div class="recolor-preview-wrap">
+          <!-- Side-by-side comparison -->
+          <div class="recolor-comparison">
+            <div class="recolor-panel">
+              <div class="recolor-panel-title">Original</div>
+              <div class="recolor-image-wrap">
+                <img id="recolorOriginalImg" alt="Original photo">
+              </div>
+            </div>
+            <div class="recolor-panel">
+              <div class="recolor-panel-title">Recolored</div>
+              <div class="recolor-image-wrap">
+                <img id="recolorResultImg" alt="Recolored photo">
+              </div>
+            </div>
+          </div>
+          
+          <!-- Low-confidence mask hint -->
+          <p class="recolor-tip" id="recolorTip" style="display:none;">Tip: For best recoloring, use a closer, well-lit photo with your shirt clearly visible.</p>
+          
+          <!-- Quick palette swatches from confirmed season -->
+          <div class="recolor-palette-row" id="recolorPaletteRow" style="display:none;"></div>
+          
+          <!-- Loading indicator -->
+          <div class="recolor-loading" id="recolorLoading">Applying color…</div>
+          
+          <!-- Controls -->
+          <div class="recolor-controls">
+            <div class="control-group">
+              <label class="control-label" for="recolorStrength">Color Intensity</label>
+              <input type="range" class="control-range" id="recolorStrength" min="0.4" max="1.0" step="0.05" value="0.85">
+              <span class="range-value" id="recolorStrengthValue">0.85</span>
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="recolorTargetColor">Target Color</label>
+              <div class="color-preview-row">
+                <div class="color-swatch" id="recolorTargetSwatch" style="background:#FF0000"></div>
+                <input type="color" id="recolorTargetColor" value="#FF0000" style="width:40px;height:32px;border:none;background:none;cursor:pointer;">
+              </div>
+            </div>
+            <button class="recolor-btn" id="recolorBtn" onclick="generateRecolorPreview()">
+              <span id="recolorBtnText">Generate Preview</span>
+              <span class="spinner" style="display:none;">⏳</span>
+            </button>
+          </div>
+          
+          <!-- Recolor Result Info -->
+          <div class="recolor-info" id="recolorInfo" style="display:none;">
+            <p>Detected clothing: <span id="recolorCoverage">--</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: AI Virtual Try-On (Beta) -->
+      <div class="preview-tab-panel" id="tab-vton">
+        <div class="vton-preview-wrap">
+          <!-- Side-by-side comparison -->
+          <div class="vton-comparison">
+            <div class="recolor-panel">
+              <div class="recolor-panel-title">Original</div>
+              <div class="recolor-image-wrap vton-image-wrap">
+                <img id="vtonOriginalImg" alt="Original photo">
+              </div>
+            </div>
+            <div class="recolor-panel">
+              <div class="recolor-panel-title">AI Try-On</div>
+              <div class="recolor-image-wrap vton-image-wrap">
+                <img id="vtonResultImg" alt="AI try-on result" style="display:none;max-height:300px;object-fit:contain;">
+              </div>
+            </div>
+          </div>
+
+          <p class="vton-note">Runs on free shared ZeroGPU cloud GPUs — generation typically takes 15–40 seconds and may queue during peak hours.</p>
+
+          <!-- Loading indicator -->
+          <div class="recolor-loading" id="vtonLoading">Generating AI try-on… this can take 15–40 seconds.</div>
+
+          <!-- Error message -->
+          <p class="vton-error" id="vtonError" style="display:none;"></p>
+
+          <!-- Controls -->
+          <div class="recolor-controls vton-controls">
+            <div class="control-group">
+              <label class="control-label" for="vtonGarmentInput">Garment Image (optional)</label>
+              <input type="file" id="vtonGarmentInput" class="control-input" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="vtonGarmentDescription">Garment Description</label>
+              <input type="text" id="vtonGarmentDescription" class="control-input" placeholder="e.g. rust orange cotton kurta">
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="vtonCategory">Category</label>
+              <select id="vtonCategory" class="control-select">
+                <option value="upper_body" selected>Upper Body</option>
+                <option value="lower_body">Lower Body</option>
+                <option value="dresses">Dresses</option>
+              </select>
+            </div>
+            <button class="recolor-btn" id="vtonBtn" onclick="generateVtonPreview()">
+              <span id="vtonBtnText">Generate Try-On</span>
+              <span class="spinner" style="display:none;">⏳</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = window.location.origin;
+  let selectedFiles = [];
+  let selectedCat = 'formal';
+  let selectedGender = 'male';
+  let photoSeason = '';
+  let currentPreviewCombo = null;
+  let originalPhotoFile = null; // Store original uploaded file for recolor preview
+  let originalPhotoObjectURL = null; // Store object URL for preview
+  let recolorDebounceTimer = null; // Debounce timer for slider
+  let currentPreviewTab = 'fit'; // Selected Preview on Me tab
+
+  // ─── Non-photo session persistence (never stores photos) ──────
+  const SESSION_STATE_KEY = 'colorAnalysisNonPhotoState';
+
+  function saveSessionState() {
+    try {
+      sessionStorage.setItem(SESSION_STATE_KEY, JSON.stringify({
+        season: photoSeason || '',
+        gender: selectedGender || 'male',
+        category: selectedCat || defaultCategory(),
+        selectedOutfitTab: currentPreviewTab || 'fit'
+      }));
+    } catch (err) {
+      // sessionStorage can be unavailable in private or locked-down browsers.
+    }
+  }
+
+  function loadSessionState() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_STATE_KEY);
+      const state = raw ? JSON.parse(raw) : null;
+      if (!state || typeof state !== 'object') return null;
+      return {
+        season: typeof state.season === 'string' ? state.season : '',
+        gender: state.gender === 'female' ? 'female' : 'male',
+        category: typeof state.category === 'string' ? state.category : '',
+        selectedOutfitTab: ['fit', 'recolor', 'vton'].includes(state.selectedOutfitTab)
+          ? state.selectedOutfitTab
+          : 'fit'
+      };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function clearSessionState() {
+    try {
+      sessionStorage.removeItem(SESSION_STATE_KEY);
+    } catch (err) {
+      // Ignore storage access failures.
+    }
+  }
+
+  function startOver() {
+    clearSessionState();
+    if (originalPhotoObjectURL) {
+      URL.revokeObjectURL(originalPhotoObjectURL);
+      originalPhotoObjectURL = null;
+    }
+    window.location.reload();
+  }
+
+  // Body shapes by gender
+  const BODY_SHAPES = {
+    male: ['rectangle', 'inverted_triangle', 'trapezoid', 'oval'],
+    female: ['rectangle', 'pear', 'hourglass', 'apple', 'inverted_triangle']
+  };
+
+  const BODY_SHAPE_LABELS = {
+    rectangle: 'Rectangle',
+    inverted_triangle: 'Inverted Triangle',
+    trapezoid: 'Trapezoid',
+    oval: 'Oval',
+    pear: 'Pear',
+    hourglass: 'Hourglass',
+    apple: 'Apple'
+  };
+
+  function selectGender(btn, gender) {
+      document.querySelectorAll('#genderMale, #genderFemale')
+          .forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedGender = gender;
+      selectedCat = gender === 'female' ? 'saree' : 'formal';
+      updateBodyShapeOptions();
+      saveSessionState();
+  }
+
+  function updateBodyShapeOptions() {
+    const shapes = BODY_SHAPES[selectedGender] || ['rectangle'];
+    const html = shapes.map(s => `<option value="${s}">${BODY_SHAPE_LABELS[s]}</option>`).join('');
+    document.getElementById('bodyShapeSelect').innerHTML = html;
+    document.getElementById('bodyShapeControl').innerHTML = html;
+    document.getElementById('bodyShapeControl').value = 'rectangle';
+  }
+
+  // File upload
+  document.getElementById('fileInput').addEventListener('change', e => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    
+    selectedFiles = files;
+    // Store the first file as the original photo for recolor preview
+    originalPhotoFile = files[0];
+    // Create object URL for preview (revoke previous if any)
+    if (originalPhotoObjectURL) {
+      URL.revokeObjectURL(originalPhotoObjectURL);
+    }
+    originalPhotoObjectURL = URL.createObjectURL(files[0]);
+    
+    const reader = new FileReader();
+    reader.onload = ev => {
+        let previewHTML = `<img src="${ev.target.result}" alt="uploaded photo">`;
+        if (files.length > 1) {
+            previewHTML += `<p class="upload-hint">${files.length} photos selected — better accuracy</p>`;
+        } else {
+            previewHTML += `<p class="upload-hint">1 photo ready</p>`;
+        }
+        document.getElementById('previewWrap').innerHTML = previewHTML;
+    };
+    reader.readAsDataURL(files[0]);
+    document.getElementById('analyzeBtn').disabled = false;
+  });
+
+  // Style category
+  document.querySelectorAll('.cat-btn[data-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cat-btn[data-cat]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedCat = btn.dataset.cat;
+      saveSessionState();
+    });
+  });
+
+  // Analyze
+  document.getElementById('analyzeBtn').addEventListener('click', async () => {
+    if (!selectedFiles || selectedFiles.length === 0) return;
+
+    document.getElementById('analyzeBtn').disabled = true;
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+
+    const formData = new FormData();
+    selectedFiles.forEach((file, i) => {
+      formData.append('images', file);
+      formData.append('image_index', i);
+    });
+    formData.append('gender', selectedGender);
+    formData.append('category', selectedCat || (selectedGender === 'female' ? 'saree' : 'formal'));
+
+    try {
+      const res = await fetch(`${API}/analyze`, {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        showError(data.error);
+      } else {
+        showInitialResult(data);
+      }
+    } catch (err) {
+      showError('Could not connect to the analysis server. Make sure app.py is running.');
+    } finally {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('analyzeBtn').disabled = false;
+    }
+  });
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠️ ' + msg;
+    box.style.display = 'block';
+  }
+
+  function showInitialResult(data) {
+      photoSeason = data.season;
+      saveSessionState();
+
+      document.getElementById('seasonLabel').textContent = data.season;
+      document.getElementById('hexLabel').textContent = data.hex;
+      document.getElementById('hexLabel').style.display = '';
+      document.getElementById('confLabel').textContent = 'Initial result';
+
+      const rec = data.recommendations;
+
+      // Show colors only
+      const bestEl = document.getElementById('bestPalette');
+      bestEl.innerHTML = (rec.your_best_colors || []).map(([name, hex]) =>
+          `<div class="swatch">
+              <div class="swatch-circle" style="background:${hex}"></div>
+              <div class="swatch-name">${name}</div>
+          </div>`
+      ).join('');
+
+      const avoidEl = document.getElementById('avoidPalette');
+      avoidEl.innerHTML = (rec.avoid_colors || []).map(([name, hex]) =>
+          `<div class="swatch">
+              <div class="swatch-circle" style="background:${hex}"></div>
+              <div class="swatch-name">${name}</div>
+          </div>`
+      ).join('');
+
+      // Hide outfits — not shown yet
+      document.getElementById('outfitCards').innerHTML = '';
+      document.getElementById('outfitLabel').style.display = 'none';
+
+      // Teaser before draping
+      const existing = document.getElementById('drapeTease');
+      if (existing) existing.remove();
+      document.getElementById('results').insertAdjacentHTML('beforeend', `
+          <div id="drapeTease" style="background:#FDF6F0; border:1px solid #E8D5C0;
+              border-radius:10px; padding:1rem; margin-top:1rem; text-align:center">
+              <p style="font-size:0.88rem; color:#8B4513; font-weight:500">
+                  Let's confirm your season with a quick visual test
+              </p>
+              <p style="font-size:0.78rem; color:#999; margin-top:4px">
+                  4 rounds · 30 seconds · more accurate result
+              </p>
+          </div>`);
+
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+
+      // Start draping after short delay
+      const drapeImg = data.face_crop_url ? `${API}${data.face_crop_url}?t=${Date.now()}` : `${API}/face_crop?t=${Date.now()}`;
+      setTimeout(() => initDraping(drapeImg, data.season), 600);
+  }
+
+  function renderOutfitCards(outfits) {
+      const cardsEl = document.getElementById('outfitCards');
+      
+      // Render palette outfits first
+      let html = (outfits || []).map((o, i) => {
+          if (o.error) return `<p style="color:#C00;padding:1rem">${o.error}</p>`;
+
+          // Female outfit format
+          if (o.top !== undefined) {
+              const dupattaHtml = o.dupatta ? `
+                  <div class="outfit-row">
+                      <div class="color-dot"
+                          style="background:#E0D5C8;border-style:dashed"></div>
+                      <div class="outfit-detail">
+                          <strong>Dupatta:</strong> ${o.dupatta}
+                      </div>
+                  </div>` : '';
+              const patternHtml = o.pattern ? `<span class="tag">${o.pattern}</span>` : '';
+              const stylistHtml = o.stylist_note ? `<div class="why-box" style="background:#E8F5E9;border-left-color:#4CAF50;">${o.stylist_note}</div>` : '';
+              return `<div class="outfit-card">
+                  <div class="outfit-header">
+                      <div class="outfit-num">${i + 1}</div>
+                      <div class="outfit-name">${o.top} + ${o.bottom}</div>
+                  </div>
+                  <div class="outfit-row">
+                      <div class="color-dot" style="background:${o.top_hex}"></div>
+                      <div class="outfit-detail">
+                          <strong>Top:</strong> ${o.top}
+                          <span class="hex-code">${o.top_hex}</span>
+                      </div>
+                  </div>
+                  <div class="outfit-row">
+                      <div class="color-dot" style="background:${o.bottom_hex}"></div>
+                      <div class="outfit-detail">
+                          <strong>Bottom:</strong> ${o.bottom}
+                          <span class="hex-code">${o.bottom_hex}</span>
+                      </div>
+                  </div>
+                  ${dupattaHtml}
+                  <div class="outfit-row">
+                      <div class="color-dot"
+                          style="background:#E0D5C8;border-style:dashed"></div>
+                      <div class="outfit-detail">
+                          <strong>Accessory:</strong> ${o.accessory}
+                      </div>
+                  </div>
+                  <div class="tags">
+                      <span class="tag">${o.fabric}</span>
+                      ${patternHtml}
+                  </div>
+                  <div class="why-box">${o.why}</div>
+                  ${stylistHtml}
+              </div>`;
+          }
+
+          // Male outfit format
+          const stylistHtml = o.stylist_note ? `<div class="why-box" style="background:#E8F5E9;border-left-color:#4CAF50;">${o.stylist_note}</div>` : '';
+          return `<div class="outfit-card">
+              <div class="outfit-header">
+                  <div class="outfit-num">${i + 1}</div>
+                  <div class="outfit-name">${o.shirt} + ${o.pant}</div>
+              </div>
+              <div class="outfit-row">
+                  <div class="color-dot" style="background:${o.shirt_hex}"></div>
+                  <div class="outfit-detail">
+                      <strong>Shirt:</strong> ${o.shirt}
+                      <span class="hex-code">${o.shirt_hex}</span>
+                  </div>
+              </div>
+              <div class="outfit-row">
+                  <div class="color-dot" style="background:${o.pant_hex}"></div>
+                  <div class="outfit-detail">
+                      <strong>Pant:</strong> ${o.pant}
+                      <span class="hex-code">${o.pant_hex}</span>
+                  </div>
+              </div>
+              <div class="outfit-row">
+                  <div class="color-dot"
+                       style="background:#E0D5C8;border-style:dashed"></div>
+                  <div class="outfit-detail">
+                      <strong>Accessory:</strong> ${o.accessory}
+                  </div>
+              </div>
+              <div class="tags">
+                  <span class="tag">${o.fabric}</span>
+                  <span class="tag">${o.stitch}</span>
+              </div>
+              <div class="why-box">${o.why}</div>
+              ${stylistHtml}
+          </div>`;
+      }).join('');
+
+      // Render catalog combinations
+      if (window.currentCatalogCombos && window.currentCatalogCombos.length > 0) {
+          html += '<hr class="divider" style="margin-top:1.5rem">';
+          html += '<p class="section-label">Shoppable Matches</p>';
+          html += window.currentCatalogCombos.map((combo, i) => renderCatalogCard(combo, i)).join('');
+      }
+      
+      cardsEl.innerHTML = html;
+  }
+
+  function renderCatalogCard(combo, index) {
+    const top = combo.top_item;
+    const bottom = combo.bottom_item;
+    const drape = combo.drape_item;
+    const curated = combo.curated ? '🌟 Curated' : '';
+    
+    let itemsHtml = `
+      <div class="catalog-item">
+        <div class="catalog-item-header">
+          <div class="catalog-color-swatch" style="background:${top.primary_hex}"></div>
+          <div>
+            <div class="catalog-item-info"><strong>${top.color_name}</strong></div>
+            <div class="catalog-item-info">${top.brand} · ${top.garment_type}</div>
+          </div>
+        </div>
+        <div class="catalog-item-info">₹${top.price_inr.toLocaleString()}</div>
+        <span class="catalog-marketplace">${top.marketplace}</span>
+      </div>
+      <div class="catalog-item">
+        <div class="catalog-item-header">
+          <div class="catalog-color-swatch" style="background:${bottom.primary_hex}"></div>
+          <div>
+            <div class="catalog-item-info"><strong>${bottom.color_name}</strong></div>
+            <div class="catalog-item-info">${bottom.brand} · ${bottom.garment_type}</div>
+          </div>
+        </div>
+        <div class="catalog-item-info">₹${bottom.price_inr.toLocaleString()}</div>
+        <span class="catalog-marketplace">${bottom.marketplace}</span>
+      </div>
+    `;
+    
+    if (drape) {
+      itemsHtml += `
+      <div class="catalog-item">
+        <div class="catalog-item-header">
+          <div class="catalog-color-swatch" style="background:${drape.primary_hex}"></div>
+          <div>
+            <div class="catalog-item-info"><strong>${drape.color_name}</strong></div>
+            <div class="catalog-item-info">${drape.brand} · ${drape.garment_type}</div>
+          </div>
+        </div>
+        <div class="catalog-item-info">₹${drape.price_inr.toLocaleString()}</div>
+        <span class="catalog-marketplace">${drape.marketplace}</span>
+      </div>
+      `;
+    }
+
+    return `
+      <div class="catalog-card">
+        <div class="catalog-header">
+          <div class="catalog-badge">${curated} Harmony: ${combo.harmony_score}</div>
+          <div class="outfit-name" style="flex:1; font-size:13px;">${top.color_name} + ${bottom.color_name}${drape ? ' + ' + drape.color_name : ''}</div>
+        </div>
+        <div class="catalog-items">${itemsHtml}</div>
+        <div class="catalog-harmony">${combo.harmony_note}</div>
+        <button class="preview-btn" onclick="openPreviewModal('${combo.combo_id}')">
+          👁 Preview on Me
+        </button>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <a class="external-link" href="${top.product_url}" target="_blank">View Top →</a>
+          <a class="external-link" href="${bottom.product_url}" target="_blank">View Bottom →</a>
+          ${drape ? `<a class="external-link" href="${drape.product_url}" target="_blank">View Drape →</a>` : ''}
+        </div>
+        ${combo.stylist_note ? `<div class="why-box" style="background:#E8F5E9;border-left-color:#4CAF50;margin-top:8px;">${combo.stylist_note}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function defaultCategory() {
+      return selectedGender === 'female' ? 'saree' : 'formal';
+  }
+
+  function loadOutfitsForCategory(cat) {
+      selectedCat = cat;
+      saveSessionState();
+      document.getElementById('outfitLabel').textContent =
+          cat.replace(/_/g, ' ') + ' outfit combinations';
+
+      return fetch(`${API}/category`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+              season: photoSeason,
+              category: cat,
+              gender: selectedGender
+          })
+      })
+      .then(r => r.json())
+      .then(data => {
+          if (!data.error) {
+              window.currentCatalogCombos = data.catalog_combinations || [];
+              renderOutfitCards(data.outfits);
+          }
+      });
+  }
+
+  function switchCategory(btn, cat) {
+      document.querySelectorAll('#catGridResult .cat-btn')
+          .forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadOutfitsForCategory(cat);
+  }
+
+  function renderCategoryTabs(activeCat) {
+      const catGrid = document.getElementById('catGridResult');
+      const tabs = selectedGender === 'female'
+          ? [
+              ['saree', 'Saree'],
+              ['churidar', 'Churidar'],
+              ['western_casual', 'Western'],
+              ['indo_western', 'Indo-Western']
+            ]
+          : [
+              ['formal', 'Formal'],
+              ['casual', 'Casual'],
+              ['semi_formal', 'Semi-formal'],
+              ['streetwear', 'Streetwear']
+            ];
+      catGrid.innerHTML = tabs.map(([cat, label]) => `
+          <div class="cat-btn${cat === activeCat ? ' active' : ''}" data-cat="${cat}"
+              onclick="switchCategory(this,'${cat}')">${label}</div>`).join('');
+  }
+
+  function showFinalResult(data) {
+      photoSeason = data.season || photoSeason;
+      document.getElementById('seasonLabel').textContent = data.season;
+      document.getElementById('confLabel').textContent =
+          data.confidence + ' confidence (confirmed)';
+
+      // Remove teaser
+      const tease = document.getElementById('drapeTease');
+      if (tease) tease.remove();
+
+      // Show gender-appropriate categories
+      const initialCat = defaultCategory();
+      selectedCat = initialCat;
+      renderCategoryTabs(initialCat);
+
+      // Show category selector
+      document.getElementById('catSelectLabel').style.display = 'block';
+      document.getElementById('catGridResult').style.display = 'grid';
+
+      document.getElementById('outfitLabel').style.display = 'block';
+
+      saveSessionState();
+      loadOutfitsForCategory(initialCat);
+
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function renderRestoredResults(data, state) {
+      const rec = data.recommendations || {};
+      photoSeason = state.season;
+      selectedGender = state.gender;
+      selectedCat = data.category || state.category || defaultCategory();
+
+      document.getElementById('seasonLabel').textContent = state.season;
+      const hexEl = document.getElementById('hexLabel');
+      if (hexEl) {
+          hexEl.textContent = '';
+          hexEl.style.display = 'none';
+      }
+      document.getElementById('confLabel').textContent = 'Restored result';
+
+      document.getElementById('bestPalette').innerHTML = (rec.your_best_colors || []).map(([name, hex]) =>
+          `<div class="swatch">
+              <div class="swatch-circle" style="background:${hex}"></div>
+              <div class="swatch-name">${name}</div>
+          </div>`).join('');
+
+      document.getElementById('avoidPalette').innerHTML = (rec.avoid_colors || []).map(([name, hex]) =>
+          `<div class="swatch">
+              <div class="swatch-circle" style="background:${hex}"></div>
+              <div class="swatch-name">${name}</div>
+          </div>`).join('');
+
+      const tease = document.getElementById('drapeTease');
+      if (tease) tease.remove();
+      document.getElementById('drapingSection').style.display = 'none';
+      document.getElementById('errorBox').style.display = 'none';
+      document.getElementById('loading').style.display = 'none';
+
+      renderCategoryTabs(selectedCat);
+      document.getElementById('catSelectLabel').style.display = 'block';
+      document.getElementById('catGridResult').style.display = 'grid';
+      document.getElementById('outfitLabel').style.display = 'block';
+      document.getElementById('outfitLabel').textContent =
+          selectedCat.replace(/_/g, ' ') + ' outfit combinations';
+
+      window.currentCatalogCombos = data.catalog_combinations || [];
+      renderOutfitCards(rec.outfits || []);
+      document.getElementById('results').style.display = 'block';
+  }
+
+  async function restoreSessionState() {
+      const state = loadSessionState();
+      if (!state || !state.season) return;
+
+      selectedGender = state.gender;
+      selectedCat = state.category || defaultCategory();
+      document.querySelectorAll('#genderMale, #genderFemale').forEach(btn => {
+          const isMaleBtn = btn.id === 'genderMale';
+          btn.classList.toggle('active', (selectedGender === 'male') === isMaleBtn);
+      });
+      updateBodyShapeOptions();
+
+      try {
+          const res = await fetch(`${API}/category`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                  season: state.season,
+                  category: selectedCat,
+                  gender: selectedGender
+              })
+          });
+          const data = await res.json();
+          if (data.error) {
+              clearSessionState();
+              return;
+          }
+          renderRestoredResults(data, state);
+          if (state.selectedOutfitTab) {
+              switchPreviewTab(state.selectedOutfitTab);
+          }
+      } catch (err) {
+          // Keep the upload flow usable if the results cannot be restored.
+      }
+  }
+
+  // Feedback
+  document.getElementById('feedbackYes').addEventListener('click', () => {
+    document.getElementById('feedbackMsg').textContent = '✓ Thank you! Your feedback helps improve the model.';
+  });
+  document.getElementById('feedbackNo').addEventListener('click', () => {
+    document.getElementById('feedbackMsg').textContent = 'Noted. Try better lighting and face forward for accuracy.';
+  });
+
+  // ─── Draping System ───────────────────────────────────────────
+  const DRAPE_ROUNDS = [
+      {
+          id: "warmth",
+          instruction: "👁 Look under your eyes. Under which color do dark circles appear LESS noticeable?",
+          A: { color: "#C49A00", label: "Warm Gold",   signal: "warm" },
+          B: { color: "#8C9BAF", label: "Cool Silver", signal: "cool" }
+      },
+      {
+          id: "depth",
+          instruction: "👁 Which background makes your face look more defined and less flat?",
+          A: { color: "#3C1A0E", label: "Deep Brown",  signal: "dark"  },
+          B: { color: "#F0E6D3", label: "Light Cream", signal: "light" }
+      },
+      {
+          id: "clarity",
+          instruction: "👁 Under which color does your skin look more even and cleaner?",
+          A: { color: "#6B7C3A", label: "Muted Olive",    signal: "muted"  },
+          B: { color: "#E8522A", label: "Bright Orange",  signal: "bright" }
+      },
+      {
+          id: "final",
+          instruction: "👁 Which feels most natural with your face — not your preference, what you observe.",
+          A: { color: "#8B4513", label: "Earthy Warm",  signal: "autumn" },
+          B: { color: "#1A3A6E", label: "Cool Deep",    signal: "winter" }
+      }
+  ];
+
+  let drapeAnswers = {};
+  let currentDrapeRound = 0;
+  let drapeUserImg = null;
+  let currentDrapeChoice = null;
+
+  function initDraping(userImgSrc, season) {
+      photoSeason = season;
+      drapeUserImg = userImgSrc;
+      drapeAnswers = {};
+      currentDrapeRound = 0;
+      document.getElementById('drapingSection').style.display = 'block';
+      renderDrapeRound(0);
+      document.getElementById('drapingSection')
+          .scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function renderDrapeRound(index) {
+      currentDrapeChoice = null;
+      const round = DRAPE_ROUNDS[index];
+      const total = DRAPE_ROUNDS.length;
+
+      document.getElementById('drapeContent').innerHTML = `
+          <p class="drape-progress">Round ${index + 1} of ${total}</p>
+          <div class="drape-instruction">${round.instruction}</div>
+          <div class="drape-grid">
+              <div class="drape-option" id="drapeA"
+                  style="background:${round.A.color}"
+                  onclick="chooseDrape('A')">
+                  <img src="${drapeUserImg}" alt="option A">
+                  <p class="drape-label">${round.A.label}</p>
+              </div>
+              <div class="drape-option" id="drapeB"
+                  style="background:${round.B.color}"
+                  onclick="chooseDrape('B')">
+                  <img src="${drapeUserImg}" alt="option B">
+                  <p class="drape-label">${round.B.label}</p>
+              </div>
+          </div>
+          <button class="next-drape-btn" id="nextDrapeBtn"
+                  onclick="advanceDrape()" disabled>
+              ${index < total - 1 ? 'Next →' : 'See my results →'}
+          </button>`;
+  }
+
+  function chooseDrape(choice) {
+      currentDrapeChoice = choice;
+      document.getElementById('drapeA').classList.remove('chosen');
+      document.getElementById('drapeB').classList.remove('chosen');
+      document.getElementById(`drape${choice}`).classList.add('chosen');
+      document.getElementById('nextDrapeBtn').disabled = false;
+      document.getElementById('nextDrapeBtn').classList.add('ready');
+  }
+
+  function advanceDrape() {
+      if (!currentDrapeChoice) return;
+      const round = DRAPE_ROUNDS[currentDrapeRound];
+      const signal = DRAPE_ROUNDS[currentDrapeRound][currentDrapeChoice].signal;
+      drapeAnswers[round.id] = signal;
+
+      currentDrapeRound++;
+      if (currentDrapeRound < DRAPE_ROUNDS.length) {
+          renderDrapeRound(currentDrapeRound);
+      } else {
+          submitDraping();
+      }
+  }
+
+  async function submitDraping() {
+      document.getElementById('drapeContent').innerHTML =
+          '<p style="text-align:center;color:#8B4513;padding:2rem">⏳ Confirming your season...</p>';
+
+      try {
+          const res = await fetch(`${API}/drape`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                  photo_season: photoSeason,
+                  answers: drapeAnswers,
+                  category: selectedCat || defaultCategory(),
+                  gender: selectedGender
+              })
+          });
+          const data = await res.json();
+          if (data.error) {
+              showError(data.error);
+          } else {
+              document.getElementById('seasonLabel').textContent = data.season;
+              document.getElementById('confLabel').textContent =
+                  data.confidence + ' confidence (confirmed)';
+              showFinalResult(data);
+              document.getElementById('drapingSection').style.display = 'none';
+              document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+          }
+      } catch (err) {
+          showError('Could not confirm. Try again.');
+      }
+  }
+
+  // ─── Preview Modal ────────────────────────────────────────────
+  async function openPreviewModal(comboId) {
+    // Find the combo
+    const combos = window.currentCatalogCombos || [];
+    const combo = combos.find(c => c.combo_id === comboId);
+    if (!combo) return;
+
+    currentPreviewCombo = combo;
+    populateVtonTab();
+    
+    // Populate body shape options
+    updateBodyShapeOptions();
+    
+    // Set default measurements from typical values
+    document.getElementById('heightInput').value = selectedGender === 'male' ? 175 : 165;
+    document.getElementById('weightInput').value = selectedGender === 'male' ? 70 : 58;
+    
+    // Populate size dropdowns
+    const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    const sizeHtml = sizes.map(s => `<option value="${s}">${s}</option>`).join('');
+    document.getElementById('topSizeSelect').innerHTML = sizeHtml;
+    document.getElementById('bottomSizeSelect').innerHTML = sizeHtml;
+    document.getElementById('topSizeSelect').value = 'M';
+    document.getElementById('bottomSizeSelect').value = 'M';
+    
+    // Show modal
+    document.getElementById('previewModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    
+    // Update title
+    const top = combo.top_item;
+    const bottom = combo.bottom_item;
+    document.getElementById('modalTitle').textContent = `Preview: ${top.color_name} + ${bottom.color_name}`;
+    
+    // Generate preview
+    await generatePreview();
+  }
+
+  function closePreviewModal() {
+    document.getElementById('previewModal').classList.remove('open');
+    document.body.style.overflow = '';
+    currentPreviewCombo = null;
+  }
+
+  // Close on overlay click
+  document.getElementById('previewModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closePreviewModal();
+  });
+
+  // Generate preview
+  async function generatePreview() {
+    if (!currentPreviewCombo) return;
+    
+    const combo = currentPreviewCombo;
+    const top = combo.top_item;
+    const bottom = combo.bottom_item;
+    
+    // Get measurements
+    const height = parseInt(document.getElementById('heightInput').value) || (selectedGender === 'male' ? 175 : 165);
+    const weight = parseInt(document.getElementById('weightInput').value) || (selectedGender === 'male' ? 70 : 58);
+    const bodyShape = document.getElementById('bodyShapeSelect').value;
+    const easePreference = document.getElementById('easePreferenceSelect').value;
+    const topSize = document.getElementById('topSizeSelect').value;
+    const bottomSize = document.getElementById('bottomSizeSelect').value;
+    const bodyShapeControl = document.getElementById('bodyShapeControl').value;
+    
+    // Determine skin hex from photoSeason
+    // We'll use a default based on season family
+    const skinHex = getSeasonSkinHex(photoSeason);
+    
+    try {
+      const res = await fetch(`${API}/preview-combination`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gender: selectedGender,
+          skin_hex: skinHex,
+          top_item: combo.top_item,
+          bottom_item: combo.bottom_item,
+          top_size: topSize,
+          bottom_size: bottomSize,
+          height_cm: height,
+          weight_kg: parseInt(document.getElementById('weightInput').value) || (selectedGender === 'male' ? 70 : 58),
+          body_shape: bodyShapeControl,
+          ease_preference: easePreference
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        console.error('Preview error:', data.error);
+        return;
+      }
+      
+      // Render SVG preview
+      renderPreviewSVG(data.morph_params);
+      
+      // Update fit diagnostics
+      renderFitDiagnostics(data.fit_diagnostics);
+      
+      // Update cross-brand table
+      renderCrossBrandTable(data.cross_brand_sizes);
+      
+    } catch (err) {
+      console.error('Preview generation failed:', err);
+    }
+  }
+
+  function getSeasonSkinHex(season) {
+    // Default skin hexes by season family
+    const warmSeasons = ['Deep Autumn', 'True Autumn', 'Soft Autumn', 'Dark Autumn', 'True Spring', 'Light Spring'];
+    const coolSeasons = ['Deep Winter', 'True Winter', 'True Summer', 'Light Summer', 'Soft Summer'];
+    
+    if (warmSeasons.includes(season)) return '#D4A574';  // Warm medium
+    if (coolSeasons.includes(season)) return '#B0C4DE'; // Cool medium
+    return '#C4A8A0'; // Neutral
+  }
+
+  async function generatePreview() {
+    if (!currentPreviewCombo) return;
+    
+    const combo = currentPreviewCombo;
+    const top = combo.top_item;
+    const bottom = combo.bottom_item;
+    
+    // Get form values
+    const height = parseInt(document.getElementById('heightInput').value) || (selectedGender === 'male' ? 175 : 165);
+    const weight = parseInt(document.getElementById('weightInput').value) || (selectedGender === 'male' ? 70 : 58);
+    const bodyShape = document.getElementById('bodyShapeControl').value;
+    const easePreference = document.getElementById('easePreferenceSelect').value;
+    const topSize = document.getElementById('topSizeSelect').value;
+    const bottomSize = document.getElementById('bottomSizeSelect').value;
+    
+    // Determine skin hex
+    const skinHex = getSeasonSkinHex(photoSeason);
+    
+    try {
+      const res = await fetch(`${API}/preview-combination`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gender: selectedGender,
+          skin_hex: skinHex,
+          top_item: combo.top_item,
+          bottom_item: combo.bottom_item,
+          top_size: topSize,
+          bottom_size: bottomSize,
+          height_cm: height,
+          weight_kg: weight,
+          body_shape: bodyShape,
+          ease_preference: easePreference
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        console.error('Preview error:', data.error);
+        return;
+      }
+      
+      // Render SVG preview
+      renderPreviewSVG(data.morph_params);
+      
+      // Update fit diagnostics
+      renderFitDiagnostics(data.fit_diagnostics);
+      
+      // Update cross-brand table
+      renderCrossBrandTable(data.cross_brand_sizes);
+      
+    } catch (err) {
+      console.error('Preview generation failed:', err);
+    }
+  }
+
+  // Form change handlers
+  ['heightInput', 'weightInput', 'bodyShapeControl', 'easePreferenceSelect', 'topSizeSelect', 'bottomSizeSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', debounce(generatePreview, 300));
+      el.addEventListener('input', debounce(generatePreview, 300));
+    }
+  });
+
+  function debounce(fn, delay) {
+    let timeoutId;
+    return (...args) => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  function renderPreviewSVG(morph) {
+    const svg = document.getElementById('previewSVG');
+    const base = morph.base_proportions;
+    const mod = morph.modifiers;
+    const skinHex = morph.skin_hex;
+    
+    // Calculate dimensions
+    const W = 300, H = 400;
+    const cx = W / 2;
+    
+    // Apply modifiers
+    const shoulderScale = mod.shoulder_scale || 1.0;
+    const torsoEase = mod.torso_ease_px || 0;
+    const bottomEase = mod.bottom_ease_px || 0;
+    const hemDrop = mod.hem_drop_px || 0;
+    const showTension = mod.show_tension_lines || false;
+    const tensionAreas = mod.tension_areas || [];
+    
+    // Base points (normalized 0-1, scaled to viewBox)
+    const shoulderY = 60;
+    const chestY = 100;
+    const waistY = 160;
+    const hipY = 220;
+    const kneeY = 300;
+    const ankleY = 380;
+    
+    const shoulderHalf = base.shoulder_width * W * shoulderScale;
+    const chestHalf = base.chest_width * W + torsoEase / 2;
+    const waistHalf = base.waist_width * W + torsoEase / 4;
+    const hipHalf = base.hip_width * W + bottomEase / 2;
+    
+    // Build SVG path for body silhouette
+    let path = `M ${cx - shoulderHalf} ${shoulderY} `;
+    path += `L ${cx + shoulderHalf} ${shoulderY} `;
+    path += `L ${cx + chestHalf} ${chestY} `;
+    path += `L ${cx + waistHalf} ${waistY} `;
+    path += `L ${cx + hipHalf} ${hipY} `;
+    path += `L ${cx + hipHalf * 0.6} ${kneeY} `;
+    path += `L ${cx + hipHalf * 0.4} ${ankleY} `;
+    path += `L ${cx - hipHalf * 0.4} ${ankleY} `;
+    path += `L ${cx - hipHalf * 0.6} ${kneeY} `;
+    path += `L ${cx - hipHalf} ${hipY} `;
+    path += `L ${cx - waistHalf} ${waistY} `;
+    path += `L ${cx - chestHalf} ${chestY} `;
+    path += `L ${cx - shoulderHalf} ${shoulderY} Z`;
+    
+    // Head
+    const headR = base.head_size * W;
+    const headY = shoulderY - headR - 10;
+    
+    // Arms
+    const armTopY = shoulderY + 20;
+    const armBottomY = hipY - 20;
+    const armOuterX = cx + shoulderHalf + 20;
+    const armInnerX = cx + chestHalf;
+    
+    let svgHtml = `
+      <defs>
+        <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:${skinHex};stop-opacity:1" />
+          <stop offset="100%" style="stop-color:${adjustColor(skinHex, -20)};stop-opacity:1" />
+        </linearGradient>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.15"/>
+        </filter>
+      </defs>
+      
+      <!-- Body silhouette -->
+      <path d="${path}" fill="url(#skinGrad)" filter="url(#shadow)" stroke="${adjustColor(skinHex, -30)}" stroke-width="1"/>
+      
+      <!-- Head -->
+      <circle cx="${cx}" cy="${headY}" r="${headR}" fill="url(#skinGrad)" stroke="${adjustColor(skinHex, -30)}" stroke-width="1"/>
+      
+      <!-- Neck -->
+      <path d="M ${cx - base.neck_width * W / 2} ${shoulderY} L ${cx + base.neck_width * W / 2} ${shoulderY} L ${cx + base.neck_width * W / 3} ${headY - headR} L ${cx - base.neck_width * W / 3} ${headY - headR} Z" fill="url(#skinGrad)"/>
+      
+      <!-- Top garment -->
+      <path d="
+        M ${cx - shoulderHalf} ${shoulderY}
+        L ${cx + shoulderHalf} ${shoulderY}
+        L ${cx + chestHalf + 5} ${chestY}
+        L ${cx + chestHalf + 5} ${waistY + 20}
+        L ${cx - chestHalf - 5} ${waistY + 20}
+        L ${cx - chestHalf - 5} ${chestY}
+        Z
+      " fill="${topColor}" stroke="${adjustColor(topColor, -20)}" stroke-width="0.5" opacity="0.95"/>
+      
+      <!-- Bottom garment -->
+      <path d="
+        M ${cx - waistHalf} ${waistY}
+        L ${cx + waistHalf} ${waistY}
+        L ${cx + hipHalf + 8} ${hipY}
+        L ${cx + hipHalf + 8} ${hipY + hemDrop + 40}
+        L ${cx - hipHalf - 8} ${hipY + hemDrop + 40}
+        L ${cx - hipHalf - 8} ${hipY}
+        Z
+      " fill="${bottomColor}" stroke="${adjustColor(bottomColor, -20)}" stroke-width="0.5" opacity="0.95"/>
+      
+      ${showTension ? renderTensionLines(tensionAreas, cx, shoulderY, chestY, waistY, hipY, shoulderHalf, chestHalf, waistHalf, hipHalf) : ''}
+    `;
+    
+    svg.innerHTML = svgHtml;
+  }
+
+  function adjustColor(hex, amount) {
+    // Lighten/darken hex color
+    const num = parseInt(hex.replace('#', ''), 16);
+    const r = Math.max(0, Math.min(255, (num >> 16) + amount));
+    const g = Math.max(0, Math.min(255, ((num >> 8) & 0xFF) + amount));
+    const b = Math.max(0, Math.min(255, (num & 0xFF) + amount));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+  }
+
+  const topColor = currentPreviewCombo?.top_item?.primary_hex || '#8B4513';
+  const bottomColor = currentPreviewCombo?.bottom_item?.primary_hex || '#3C1A0E';
+
+  function renderTensionLines(areas, cx, shoulderY, chestY, waistY, hipY, shoulderHalf, chestHalf, waistHalf, hipHalf) {
+    let lines = '';
+    if (areas.includes('chest/bust') || areas.includes('chest/bust (slight)')) {
+      lines += `<line x1="${cx - chestHalf}" y1="${chestY}" x2="${cx + chestHalf}" y2="${chestY}" stroke="#FF5252" stroke-width="2" stroke-dasharray="4,4" opacity="0.8"/>`;
+      lines += `<text x="${cx}" y="${chestY - 5}" text-anchor="middle" font-size="10" fill="#FF5252" font-weight="bold">⚡ Tight</text>`;
+    }
+    if (areas.includes('shoulder_drop')) {
+      lines += `<line x1="${cx - shoulderHalf}" y1="${shoulderY}" x2="${cx + shoulderHalf}" y2="${shoulderY}" stroke="#FF9800" stroke-width="2" stroke-dasharray="4,4" opacity="0.8"/>`;
+      lines += `<text x="${cx}" y="${shoulderY - 5}" text-anchor="middle" font-size="10" fill="#FF9800" font-weight="bold">⤵ Dropped</text>`;
+    }
+    if (areas.includes('hem_drop')) {
+      lines += `<text x="${cx}" y="${hipY + 50}" text-anchor="middle" font-size="10" fill="#FF9800" font-weight="bold">⤵ Long hem</text>`;
+    }
+    return lines;
+  }
+
+  function renderFitDiagnostics(fit) {
+    const container = document.getElementById('fitDiagnostics');
+    if (!fit) {
+      container.innerHTML = '<p style="color:#999;text-align:center;padding:1rem">Select a combination to see fit diagnostics</p>';
+      return;
+    }
+    
+    const top = fit.top_fit || {};
+    const bottom = fit.bottom_fit || {};
+    
+    const statusClass = {
+      'Too Tight': 'fit-too-tight',
+      'Tailored / Slim': 'fit-slim',
+      'Ideal / Regular': 'fit-ideal',
+      'Relaxed': 'fit-relaxed',
+      'Oversized': 'fit-oversized'
+    };
+    
+    container.innerHTML = `
+      <div class="fit-card">
+        <span class="fit-status ${statusClass[top.status] || ''}">${top.status || 'Unknown'}</span>
+        <div class="fit-desc">${top.description || 'Top fit analysis'}</div>
+        ${top.size ? `<div style="font-size:11px;color:#999;margin-top:4px;">Size: ${top.size}</div>` : ''}
+      </div>
+      <div class="fit-card">
+        <span class="fit-status ${statusClass[bottom.status] || ''}">${bottom.status || 'Unknown'}</span>
+        <div class="fit-desc">${bottom.description || 'Bottom fit analysis'}</div>
+        ${bottom.size ? `<div style="font-size:11px;color:#999;margin-top:4px;">Size: ${bottom.size}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function renderCrossBrandTable(sizes) {
+    const container = document.getElementById('crossBrandBody');
+    if (!sizes) {
+      container.innerHTML = '';
+      return;
+    }
+    
+    const brands = ['FabIndia', 'Allen Solly', 'Roadster', 'H&M', 'W for Woman', 'Biba'];
+    let html = '';
+    
+    ['top', 'bottom'].forEach(garment => {
+      const garmentSizes = sizes[garment] || {};
+      html += `
+        <div class="cross-brand-row">
+          <div class="cross-brand-brand">${garment === 'top' ? 'Top' : 'Bottom'}</div>
+          ${brands.map(b => `<div>${garmentSizes[b] || '—'}</div>`).join('')}
+        </div>
+      `;
+    });
+    
+    container.innerHTML = html;
+  }
+
+  // ─── Preview Tab Switching ──────────────────────────────────────
+  function setPreviewPanelDisplay(panel, isActive) {
+    if (!isActive) {
+      panel.style.display = 'none';
+      return;
+    }
+    const isDesktop = window.innerWidth >= 600;
+    if (panel.id === 'tab-fit') {
+      // Desktop: canvas + controls side by side; mobile: stacked
+      panel.style.display = isDesktop ? 'grid' : 'block';
+    } else {
+      // Recolor: full-width column on desktop; plain block on mobile
+      panel.style.display = isDesktop ? 'flex' : 'block';
+      panel.style.flexDirection = 'column';
+    }
+  }
+
+  function switchPreviewTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.preview-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    // Update tab panels — explicitly control display so CSS specificity can't hide the active one
+    document.querySelectorAll('.preview-tab-panel').forEach(panel => {
+      const isActive = panel.id === 'tab-' + tabName;
+      panel.classList.toggle('active', isActive);
+      setPreviewPanelDisplay(panel, isActive);
+    });
+    currentPreviewTab = tabName;
+    saveSessionState();
+    // If switching to recolor tab, load the original photo
+    if (tabName === 'recolor') {
+      loadRecolorPreview();
+    } else if (tabName === 'vton') {
+      populateVtonTab();
+    }
+  }
+
+  // Keep the active panel's display mode in sync with the viewport
+  window.addEventListener('resize', () => {
+    const activePanel = document.querySelector('.preview-tab-panel.active');
+    if (activePanel) setPreviewPanelDisplay(activePanel, true);
+  });
+
+  function loadRecolorPreview() {
+    // Always show the full uploaded photo in both panes so the tab is never blank
+    const originalImg = document.getElementById('recolorOriginalImg');
+    const resultImg = document.getElementById('recolorResultImg');
+    const photoSrc = originalPhotoObjectURL || drapeUserImg || '';
+    if (photoSrc) {
+      originalImg.src = photoSrc;
+      resultImg.src = photoSrc; // Start with original
+    }
+    
+    if (!currentPreviewCombo) return;
+    
+    const combo = currentPreviewCombo;
+    const top = combo.top_item;
+    
+    // Set target color from top item
+    const targetColor = top.primary_hex || '#FF0000';
+    document.getElementById('recolorTargetColor').value = targetColor;
+    document.getElementById('recolorTargetSwatch').style.background = targetColor;
+    document.getElementById('recolorStrength').value = 0.85;
+    document.getElementById('recolorStrengthValue').textContent = '0.85';
+    
+    // Build palette swatch row from confirmed season's best colors
+    buildRecolorPaletteRow();
+    
+    // Hide result info and low-quality tip initially
+    document.getElementById('recolorInfo').style.display = 'none';
+    document.getElementById('recolorTip').style.display = 'none';
+    document.getElementById('recolorLoading').classList.remove('visible');
+  }
+  
+  function buildRecolorPaletteRow() {
+    const paletteRow = document.getElementById('recolorPaletteRow');
+    if (!paletteRow) return;
+    
+    // Get the user's best colors from the palette display
+    const bestPaletteEl = document.getElementById('bestPalette');
+    if (!bestPaletteEl) {
+      paletteRow.style.display = 'none';
+      return;
+    }
+    
+    const swatches = bestPaletteEl.querySelectorAll('.swatch');
+    if (!swatches.length) {
+      paletteRow.style.display = 'none';
+      return;
+    }
+    
+    // Extract up to 6 colors
+    const colors = [];
+    swatches.forEach(swatch => {
+      const circle = swatch.querySelector('.swatch-circle');
+      if (circle) {
+        const bg = circle.style.backgroundColor;
+        const name = swatch.querySelector('.swatch-name')?.textContent || '';
+        if (bg) colors.push({ color: bg, name });
+      }
+    });
+    
+    if (!colors.length) {
+      paletteRow.style.display = 'none';
+      return;
+    }
+    
+    // Build HTML for palette swatches
+    paletteRow.innerHTML = colors.slice(0, 6).map((c, i) => `
+      <div class="recolor-palette-swatch${i === 0 ? ' active' : ''}" 
+           style="background:${c.color}" 
+           title="${c.name}"
+           onclick="selectRecolorPalette(this, '${c.color}')"></div>
+    `).join('');
+    
+    paletteRow.style.display = 'flex';
+  }
+  
+  function selectRecolorPalette(el, color) {
+    // Update active state
+    document.querySelectorAll('.recolor-palette-swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    
+    // Update color picker and swatch
+    document.getElementById('recolorTargetColor').value = color;
+    document.getElementById('recolorTargetSwatch').style.background = color;
+    
+    // Trigger recolor with debounce
+    debouncedRecolorPreview();
+  }
+
+  async function generateRecolorPreview() {
+    if (!currentPreviewCombo) return;
+    
+    const combo = currentPreviewCombo;
+    const top = combo.top_item;
+    
+    const btn = document.getElementById('recolorBtn');
+    const btnText = document.getElementById('recolorBtnText');
+    const spinner = btn.querySelector('.spinner');
+    const loadingEl = document.getElementById('recolorLoading');
+    
+    const targetHex = document.getElementById('recolorTargetColor').value;
+    const strength = parseFloat(document.getElementById('recolorStrength').value);
+    
+    // Update swatch and value display
+    document.getElementById('recolorTargetSwatch').style.background = targetHex;
+    document.getElementById('recolorStrengthValue').textContent = strength.toFixed(2);
+    
+    // Show inline loading state
+    loadingEl.classList.add('visible');
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    spinner.style.display = 'inline';
+    
+    try {
+      // Use the original uploaded photo file (multipart/form-data)
+      if (!originalPhotoFile) {
+        throw new Error('No original photo available. Please re-upload your photo.');
+      }
+      
+      const formData = new FormData();
+      formData.append('image', originalPhotoFile);
+      formData.append('top_hex', targetHex);
+      formData.append('strength', strength.toString());
+      
+      const res = await fetch(`${API}/recolor-preview`, {
+        method: 'POST',
+        body: formData
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        console.error('Recolor error:', data.error);
+        alert('Recolor failed: ' + data.error);
+        return;
+      }
+      
+      // Display recolored image
+      document.getElementById('recolorResultImg').src = data.recolored_image;
+      
+      // Show coverage info
+      document.getElementById('recolorCoverage').textContent = (data.clothes_pixel_ratio * 100).toFixed(1) + '%';
+      document.getElementById('recolorInfo').style.display = 'block';
+
+      // Show a gentle tip when the clothes mask has low coverage
+      const tipEl = document.getElementById('recolorTip');
+      if (tipEl) {
+        tipEl.style.display = data.mask_quality === 'low' ? 'block' : 'none';
+      }
+      
+    } catch (err) {
+      console.error('Recolor generation failed:', err);
+      alert('Recolor generation failed: ' + err.message);
+    } finally {
+      loadingEl.classList.remove('visible');
+      btn.disabled = false;
+      btnText.style.display = 'inline';
+      spinner.style.display = 'none';
+    }
+  }
+  
+  function debouncedRecolorPreview() {
+    clearTimeout(recolorDebounceTimer);
+    recolorDebounceTimer = setTimeout(generateRecolorPreview, 200);
+  }
+
+  // Sync recolor strength slider value display (debounced)
+  document.getElementById('recolorStrength').addEventListener('input', function() {
+    document.getElementById('recolorStrengthValue').textContent = parseFloat(this.value).toFixed(2);
+    debouncedRecolorPreview();
+  });
+  
+  // Sync target color picker with swatch
+  document.getElementById('recolorTargetColor').addEventListener('input', function() {
+    document.getElementById('recolorTargetSwatch').style.background = this.value;
+    debouncedRecolorPreview();
+  });
+
+  // ─── AI Virtual Try-On (Beta) ──────────────────────────────────
+  function populateVtonTab() {
+    const origImg = document.getElementById('vtonOriginalImg');
+    const resultImg = document.getElementById('vtonResultImg');
+    const descInput = document.getElementById('vtonGarmentDescription');
+    const errorEl = document.getElementById('vtonError');
+    if (!origImg || !resultImg || !descInput) return;
+
+    const photoSrc = originalPhotoObjectURL || drapeUserImg || '';
+    if (photoSrc) origImg.src = photoSrc;
+
+    if (currentPreviewCombo) {
+      const top = currentPreviewCombo.top_item || {};
+      const desc = [top.color_name, top.title || top.garment_type]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      descInput.value = desc;
+      const catSelect = document.getElementById('vtonCategory');
+      if (catSelect) catSelect.value = 'upper_body';
+    }
+
+    resultImg.style.display = 'none';
+    resultImg.removeAttribute('src');
+    if (errorEl) {
+      errorEl.style.display = 'none';
+      errorEl.textContent = '';
+    }
+    const loadingEl = document.getElementById('vtonLoading');
+    if (loadingEl) loadingEl.classList.remove('visible');
+  }
+
+  async function generateVtonPreview() {
+    const btn = document.getElementById('vtonBtn');
+    const btnText = document.getElementById('vtonBtnText');
+    const spinner = btn ? btn.querySelector('.spinner') : null;
+    const loadingEl = document.getElementById('vtonLoading');
+    const errorEl = document.getElementById('vtonError');
+    const resultImg = document.getElementById('vtonResultImg');
+    const garmentInput = document.getElementById('vtonGarmentInput');
+    const descInput = document.getElementById('vtonGarmentDescription');
+    const categoryEl = document.getElementById('vtonCategory');
+
+    if (!originalPhotoFile) {
+      if (errorEl) {
+        errorEl.textContent = 'No original photo available. Please re-upload your photo.';
+        errorEl.style.display = 'block';
+      }
+      return;
+    }
+
+    if (errorEl) {
+      errorEl.style.display = 'none';
+      errorEl.textContent = '';
+    }
+    if (loadingEl) loadingEl.classList.add('visible');
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.style.display = 'none';
+    if (spinner) spinner.style.display = 'inline';
+
+    const formData = new FormData();
+    formData.append('person_image', originalPhotoFile);
+    const garmentFile = garmentInput && garmentInput.files && garmentInput.files[0];
+    if (garmentFile) formData.append('garment_image', garmentFile);
+    formData.append('garment_description', descInput ? descInput.value : '');
+    formData.append('category', categoryEl ? categoryEl.value : 'upper_body');
+
+    try {
+      const res = await fetch(`${API}/vton-preview`, {
+        method: 'POST',
+        body: formData
+      });
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        data = {};
+      }
+
+      if (!res.ok || data.error) {
+        const message = data.error || `AI try-on failed (HTTP ${res.status}). Please try again.`;
+        if (errorEl) {
+          errorEl.textContent = message;
+          errorEl.style.display = 'block';
+        }
+        return;
+      }
+
+      if (resultImg) {
+        resultImg.src = data.vton_image;
+        resultImg.style.display = 'block';
+      }
+    } catch (err) {
+      if (errorEl) {
+        errorEl.textContent = 'AI try-on could not be reached. Check your connection and try again.';
+        errorEl.style.display = 'block';
+      }
+    } finally {
+      if (loadingEl) loadingEl.classList.remove('visible');
+      if (btn) btn.disabled = false;
+      if (btnText) btnText.style.display = 'inline';
+      if (spinner) spinner.style.display = 'none';
+    }
+  }
+
+  // Initialize recolor strength display and restore non-photo session state
+  document.addEventListener('DOMContentLoaded', () => {
+    const strengthEl = document.getElementById('recolorStrength');
+    if (strengthEl) {
+      document.getElementById('recolorStrengthValue').textContent = parseFloat(strengthEl.value).toFixed(2);
+    }
+    restoreSessionState();
+  });
+</script>
+</body>
+</html>
