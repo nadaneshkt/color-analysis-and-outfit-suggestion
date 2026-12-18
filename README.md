@@ -1,329 +1,335 @@
-# AI Color Analysis — Korean Seasonal Color Analysis with Outfit Recommendations
+# AI Color Analysis & Outfit Recommendation Engine
 
-A production-ready Flask + MediaPipe application that analyzes skin tone from uploaded photos, classifies users into one of 11 seasonal color analysis categories, and generates personalized outfit recommendations with curated color combinations.
+A local-first Flask + MediaPipe application for seasonal color analysis, outfit recommendations, and virtual previews — built around Indian skin tones (Fitzpatrick IV–VI) and Indian wardrobes.
 
-![Architecture](https://img.shields.io/badge/architecture-Flask%20%2B%20MediaPipe%20%2B%20Outfit%20Engine-blue)
-![Phase 2](https://img.shields.io/badge/Phase%202-Catalog%20%2B%202.5D%20Preview-orange)
-![Tests](https://img.shields.io/badge/tests-pytest-green)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
-
----
-
-## 🎯 Features
-
-### Phase 1: Core Analysis (Complete)
-- **11-Season Classification** — Deep/True/Soft Autumn, Dark Autumn, True/Light Spring, Deep/True Winter, True/Soft/Light Summer
-- **Deterministic Pixel Math** — No external LLM required for core classification (warmth = R_ratio - B_ratio, luminance depth)
-- **MediaPipe Face Landmarks** — Robust skin sampling from 5 facial regions with lighting normalization
-- **Curated Color Combinations** — Verified harmonies from *A Dictionary of Color Combinations* prioritized over algorithmic pairing
-- **Garment-Role Constraints** — Colors tagged with allowed roles (top/bottom/accent/outer) prevent unsuitable assignments
-- **Per-Request Privacy** — Unique face crop per upload, automatic cleanup of raw selfies and 30-min crop TTL
-- **Mobile-Friendly** — Works on phone via Wi-Fi (no hardcoded localhost), responsive single-page UI
-- **Optional LLM Stylist** — Pluggable Ollama hook for personalized explanations (disabled by default)
-
-### Phase 2: Shoppable Catalog & Approximate 2.5D Preview (Complete)
-- **48 Sample Catalog Items** — **Sample data** (not live inventory): 48 realistic retail items from Myntra, Amazon, Ajio across FabIndia, Allen Solly, Roadster, H&M, W for Woman, Biba
-- **CIELAB Color Matching** — Perceptual ΔE distance scoring against season palettes with avoid-color penalties
-- **Shoppable Combinations** — Top + Bottom (+ Drape for female) pairings respecting curated harmonies, garment roles, and clash detection
-- **Approximate Reference Size Charts** — 18 approximate reference size charts (6 brands × 3 garment types × gender) with chest/bust, waist, hip, shoulder, length, inseam; verify with brand sizing before purchase
-- **Body Measurement Estimation** — Height/weight + body shape (rectangle, pear, hourglass, apple, inverted_triangle, trapezoid, oval) → measurements
-- **Fit Evaluation Engine** — Ease calculation (garment - body), fit classification (Too Tight → Oversized), tension-line detection
-- **Cross-Brand Size Equivalents** — "You're M in Allen Solly → L in FabIndia, S in H&M" across all 6 brands
-- **Approximate 2.5D "Preview on Me" Visualizer** — Approximate fit and color preview only (not a true-to-body simulation); SVG mannequin tinted with user's skin tone wearing selected Top/Bottom colors
-  - Live controls: Body Shape, Height/Weight, Top/Bottom Size (XS–XXL)
-  - Real-time silhouette morph: shoulder scale, torso ease, bottom ease, hem drop
-  - Tension lines for tight fit, dropped shoulders for oversized
-  - Cross-brand size comparison table (6 brands side-by-side)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![Flask](https://img.shields.io/badge/backend-Flask-000000)
+![MediaPipe](https://img.shields.io/badge/vision-MediaPipe-00A67E)
+![Tests](https://img.shields.io/badge/tests-267%20passing-brightgreen)
 
 ---
 
-## 🏗 Architecture
+## Overview
 
-```mermaid
-flowchart TD
-    A[User Uploads Photo] --> B[/analyze endpoint/]
-    B --> C[save to uploads/{uuid}.jpg]
-    C --> D[extract_robust_hex]
-    D --> E[MediaPipe FaceLandmarker]
-    E --> F[Sample 5 face regions]
-    F --> G[Normalize lighting + exposure]
-    G --> H[Median-hue representative hex]
-    H --> I[Save face_crop_{uuid}.jpg]
-    I --> J[refine_season hex → season]
-    J --> K[get_recommendations]
-    K --> L{gender?}
-    L -->|male| M[generate_outfits]
-    L -->|female| N[generate_female_outfits]
-    M --> O[Curated combos → Tone rules → Role filter]
-    N --> P[Pre-curated female outfits]
-    O --> Q[Add stylist_note via stylist_explainer]
-    P --> Q
-    Q --> R[Return JSON + face_crop_url]
-    R --> S[Frontend renders results]
-    S --> T[Draping UI: 4 rounds A/B]
-    T --> U[/drape endpoint]
-    U --> V[refine_with_draping]
-    V --> W[Final season + outfits]
-    W --> X[build_catalog_combinations]
-    X --> Y[CIELAB ΔE matching]
-    Y --> Z[Shoppable combos + cross-brand sizes]
-    Z --> AA[/preview-combination endpoint]
-    AA --> AB[2.5D SVG morph params]
-    AB --> AC[Interactive 2.5D visualizer]
+Upload one or more well-lit selfies. The app samples five facial regions with MediaPipe Face Landmarker, normalizes lighting and exposure, derives a representative skin hex, and maps it to an **11-season Korean seasonal color profile** using deterministic warmth/luminance math. A short visual drape check can refine the result. The final season drives palette recommendations, shoppable catalog combinations, and preview tools.
+
+The project is positioned for **Indian skin tones in the Fitzpatrick IV–VI range** and Indian wardrobe contexts — saree, churidar, kurta/ethnic wear, indo-western, western casual, formal, semi-formal, and streetwear. Seasonal color analysis is a styling tool, not a medical diagnosis.
+
+### At a glance
+
+| Capability | Runs | External API | Notes |
+|---|---|---|---|
+| Seasonal color analysis | Local | None | MediaPipe + deterministic pixel math |
+| Outfit recommendations | Local | None | Curated combinations, role rules, clash detection |
+| 2.5D Fit & Size Preview | Local | None | Approximate fit preview with cross-brand sizes |
+| My Photo Color Preview | Local | None | MediaPipe soft masks + CIELAB blending, zero API cost |
+| AI Try-On (Beta) | Optional cloud | Hugging Face ZeroGPU | `gradio_client` + IDM-VTON |
+
+> **Sample data and approximations**
+>
+> - **Catalog:** sample data only — not live inventory or pricing. The original **48 catalog items are sample data**; the current `catalog_products.json` contains **136 rows / 96 unique product IDs** across 6 brands and 3 marketplaces.
+> - **Size charts:** the **18 core size charts are approximate reference charts** (plus 3 drape charts — 21 keys total in the current JSON). Always verify against the brand's current size guide before purchase.
+> - **2.5D preview:** the **2.5D preview is an approximate fit preview**, not a true-to-body simulation or a guarantee of real-world fit.
+
+---
+
+## Key Features
+
+### 1. Local-first seasonal color analysis
+
+- **MediaPipe Face Landmarker** samples five regions: forehead, left cheek, right cheek, nose bridge, and chin.
+- **Lighting normalization** uses a grey-world assumption to reduce color cast, followed by exposure correction toward a neutral luminance target.
+- **Representative skin hex** is selected from the sample closest to the median hue, rather than a simple average.
+- **11-season classification** via lighting-invariant warmth (`R_ratio - B_ratio`) and luminance thresholds:
+  - Warm: Deep Autumn, True Autumn, Soft Autumn, True Spring
+  - Cool: Deep Winter, True Winter, True Summer, Light Summer
+  - Neutral: Dark Autumn, Soft Summer, Light Spring
+- **Multi-photo support** weights stable photos more heavily and reports confidence/vote counts.
+- **Visual Color Check (draping):** four A/B comparisons refine the photo-derived season when the answers are close.
+- **No external LLM is required** for core analysis. An optional local Ollama stylist can add prose explanations; deterministic templates are used by default.
+- **Gender-aware wardrobes:**
+  - Women: saree, churidar, western casual, indo-western, plus kurta-based ethnic outfits.
+  - Men: formal, casual, semi-formal, streetwear.
+- **Curated color combinations**, garment-role constraints, and clash detection keep recommendations wearable.
+
+### 2. 2.5D Fit & Size Preview
+
+The **2.5D Fit & Size Preview** tab renders a parametric SVG mannequin tinted with the user's skin hex and dressed in the selected top/bottom colors.
+
+- Body shape selection (male: rectangle, inverted triangle, trapezoid, oval; female: rectangle, pear, hourglass, apple, inverted triangle).
+- Height, weight, optional custom measurements, and ease preference (slim / regular / relaxed).
+- Top and bottom sizes from XS–XXL.
+- Real-time silhouette morph: shoulder scale, torso ease, bottom ease, and hem drop.
+- Fit diagnostics with tension lines for tight fits and dropped shoulders for oversized fits.
+- **Cross-brand size comparison** across FabIndia, Allen Solly, Roadster, H&M, W for Woman, and Biba.
+
+> The size charts are approximate reference charts, and the mannequin is an approximate fit preview — use them as guidance, not as a substitute for trying on the garment.
+
+### 3. My Photo Color Preview (local, zero API cost)
+
+The **My Photo Color Preview** tab recolors clothing in the uploaded photo without sending it to a cloud service.
+
+- Uses the MediaPipe `selfie_multiclass_256x256.tflite` Image Segmenter and its **soft class-4 clothes confidence mask**.
+- Blends in **CIELAB L/a/b** space: `a`/`b` move toward the target chroma while `L` follows the garment's local lightness, preserving folds, shadows, and lighting.
+- Handles **dark, light, and bright shirts consistently**, including black, white, grey, and saturated colors.
+- Strength slider (0.4–1.0 in the UI; the API clamps to 0–1) and a target color picker.
+- Reports detected clothing coverage and a `mask_quality` hint: `"good"` at ≥8% coverage, otherwise `"low"` with a tip to use a closer, well-lit photo.
+- **Zero external API calls** — all processing is local.
+
+### 4. AI Try-On (Beta) — optional cloud feature
+
+The third preview tab, **AI Try-On (Beta)**, is an optional integration with **IDM-VTON** on a Hugging Face **ZeroGPU** Space via `gradio_client`.
+
+- Optional dependency: `gradio_client` is imported lazily, so the core app and tests work without it.
+- Default Space: `yisol/IDM-VTON`; default endpoint: `/tryon`.
+- Accepts a person photo plus a garment image or HTTP(S) garment URL, an optional description, and a category (`upper_body`, `lower_body`, or `dresses`).
+- **Automatic 3:4 portrait padding:** the person photo is fitted into a 768×1024 canvas with LANCZOS resizing; leftover space is filled with an edge-matched median border color.
+- **Post-processing:** crops back to the original photo's crop box, applies bottom-edge noise trimming (removes the bottom 6% to eliminate hallucinated waistband/hem artifacts), and encodes a quality-92 JPEG data URI.
+- Handles queue, offline, timeout, missing-dependency, and invalid-input cases with clear messages instead of crashing the Flask route.
+- Shared free GPU capacity can queue; typical generation takes roughly 15–40 seconds, with a default 180-second timeout.
+
+---
+
+## Privacy & Architecture
+
+### Stack
+
+- **Backend:** Flask (`app.py`) with Flask-CORS.
+- **Frontend:** vanilla HTML/CSS/JavaScript (`index.html`) — no build step or framework.
+- **Vision:** MediaPipe Face Landmarker and MediaPipe Image Segmenter.
+- **Color math:** OpenCV, NumPy, CIELAB/CIE76 ΔE.
+- **Optional cloud:** `gradio_client` + Pillow for the AI Try-On beta.
+
+```text
+Browser (vanilla HTML/JS)
+        │
+        ▼
+Flask app.py
+   ├── main.py                  face landmarks, skin hex, season logic
+   ├── outfit_engine_v2.py      recommendations, curated combos, role rules
+   ├── catalog_service.py       catalog matching, CIELAB scoring, combinations
+   ├── size_intelligence.py     measurements, fit evaluation, 2.5D morph params
+   ├── clothes_recolor.py       MediaPipe soft mask + CIELAB recolor
+   └── vton_service.py          optional IDM-VTON via gradio_client
 ```
 
-### Data Flow Summary
+### Request lifecycle and cleanup
 
-| Endpoint | Input | Core Function | Output |
-|----------|-------|---------------|--------|
-| `POST /analyze` | multipart images + gender + category | `analyze()` / `analyze_multiple_photos()` | `{hex, season, confidence, recommendations, face_crop_url, catalog_combinations}` |
-| `POST /drape` | `{photo_season, answers, gender, category}` | `refine_with_draping()` | `{season, confidence, recommendations, from_drape, catalog_combinations}` |
-| `POST /category` | `{season, gender, category}` | `get_recommendations()` | `{season, category, gender, your_best_colors, avoid_colors, outfits, catalog_combinations}` |
-| `POST /catalog-outfits` | `{season, gender, category}` | `build_catalog_combinations()` | `{season, category, gender, combinations[]}` |
-| `POST /preview-combination` | `{gender, skin_hex, top_item, bottom_item, top_size, bottom_size, measurements, body_shape}` | `evaluate_combination_fit()` + `generate_morph_params()` | `{morph_params, fit_diagnostics, cross_brand_sizes}` |
-| `GET /face_crop/<filename>` | filename | Static file serve | Face crop image |
-| `GET /health` | — | — | `{"status": "running"}` |
+- Uploaded files are saved under `uploads/` with UUID-based names.
+- Automatic temporary-file cleanup is implemented in `finally` blocks after analysis, recolor, and VTON requests, including failure paths.
+- Raw uploads for `/analyze` are removed after the analysis attempt.
+- A derived face crop is retained only to power the photo color preview and visual drape check. It becomes eligible for cleanup after **30 minutes**; `cleanup_old_crops()` runs on each `/analyze` request.
+- **No persistent photo storage** is used: raw uploads are deleted, and derived face crops are transient.
+- The browser `sessionStorage` stores only non-photo state — season, gender, category, and the selected preview tab. It never stores photos or object URLs. The **Start Over** button clears this state and reloads the page.
+
+### Input safety
+
+- Allowed upload types: `jpg`, `jpeg`, `png`, `webp`.
+- Per-file limit: **10 MB**.
+- UUID filenames; `/face_crop/<filename>` only serves files ending in `_face_crop.jpg`.
+- Recolor JSON fallback rejects path traversal and validates `face_crop_url` formats.
+- VTON validates person/garment files and category values before calling the Space.
+
+### API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/` | Serves the single-page frontend |
+| `POST` | `/analyze` | Multipart photo analysis; returns season, hex, confidence, recommendations, face crop URL, catalog combinations |
+| `POST` | `/drape` | Refines the season from visual drape answers |
+| `POST` | `/category` | Rebuilds recommendations for a season/category/gender |
+| `POST` | `/catalog-outfits` | Returns catalog combinations with stylist notes |
+| `POST` | `/preview-combination` | Returns 2.5D morph parameters, fit diagnostics, and cross-brand sizes |
+| `POST` | `/recolor-preview` | Multipart image or JSON face-crop recolor; returns base64 JPEG, coverage, and mask quality |
+| `POST` | `/vton-preview` | Optional multipart AI try-on; returns a base64 JPEG or a clear 400/503 error |
+| `GET` | `/face_crop/<filename>` | Serves a temporary face crop |
+| `GET` | `/health` | Returns `{"status": "running"}` |
 
 ---
 
-## 🚀 Quick Start
+## Project Structure
+
+```text
+color-analyzis/
+├── app.py                         # Flask routes, upload validation, cleanup
+├── main.py                        # Face landmarks, skin hex, season classification
+├── clothes_recolor.py             # MediaPipe soft-mask CIELAB recoloring
+├── vton_service.py                # Optional IDM-VTON / ZeroGPU integration
+├── outfit_engine_v2.py            # Recommendation engine and curated combinations
+├── catalog_service.py             # Catalog filtering, CIELAB matching, combinations
+├── size_intelligence.py           # Measurements, fit evaluation, 2.5D morph params
+├── stylist_explainer.py           # Optional Ollama stylist + deterministic fallback
+├── male_season_data.py            # Men's seasonal palettes and outfit data
+├── female_categories_data.py      # Women's seasonal/category outfit data
+├── catalog_products.json          # Sample catalog data (136 rows / 96 unique IDs)
+├── brand_size_charts.json         # 18 core + 3 drape approximate reference charts
+├── index.html                     # Vanilla JS SPA and preview modal
+├── download_model.py              # Downloads face_landmarker.task
+├── requirements.txt
+├── .gitignore
+├── tests/
+│   ├── test_color_engine.py
+│   ├── test_catalog_and_preview.py
+│   ├── test_clothes_recolor.py
+│   └── test_vton_service.py
+├── face_landmarker.task           # Local only; ignored by .gitignore (*.task)
+└── selfie_multiclass_256x256.tflite  # Local only; ignored by .gitignore (*.tflite)
+```
+
+`uploads/`, `validation/photos/`, `*.tflite`, and `*.task` are ignored so photos and model weights are not committed.
+
+---
+
+## Setup & Run
 
 ### Prerequisites
 
-- Python 3.10+
-- `face_landmarker.task` (MediaPipe model) in project root
-- (Optional) Ollama running locally for LLM stylist
+- Python 3.10+ (use a MediaPipe-supported Python version if your platform lacks a wheel).
+- The two MediaPipe model files described below.
 
-### Installation
+### 1. Install dependencies
 
 ```bash
-git clone <repo>
-cd color-analyzis
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+python -m venv .venv
+```
+
+Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Then:
+
+```bash
 pip install -r requirements.txt
 ```
 
-### Requirements
+`requirements.txt` includes Flask, Flask-CORS, OpenCV, MediaPipe, NumPy, Werkzeug, pytest, `gradio_client`, and Pillow.
+
+### 2. Provide the local models
+
+Both model files belong in the project root and are excluded from Git:
 
 ```text
-flask
-flask-cors
-opencv-python
-mediapipe
-numpy
-werkzeug
-pytest
+face_landmarker.task
+selfie_multiclass_256x256.tflite
 ```
 
-### Run Server
+- `face_landmarker.task` is required for face detection and skin sampling. Run:
+
+  ```bash
+  python download_model.py
+  ```
+
+  The script uses `requests`; if it is not already available, run `pip install requests` first.
+
+- `selfie_multiclass_256x256.tflite` is required for **My Photo Color Preview** recoloring. Download the MediaPipe Selfie Multiclass model and place it in the project root.
+
+If the `.tflite` model is missing, recoloring returns a clear “model unavailable / no clothes detected” response instead of crashing. The rest of the app still runs.
+
+### 3. Start the server
 
 ```bash
 python app.py
-# Server starts at http://localhost:5000
 ```
 
-### Mobile / LAN Testing
+Open:
 
-1. Ensure phone and laptop on same Wi-Fi
-2. Find laptop IP: `ipconfig` (Windows) / `ifconfig` (Mac/Linux)
-3. On phone browser: `http://<LAPTOP_IP>:5000`
-4. Works automatically — `index.html` uses `window.location.origin`
-
----
-
-## 🧪 Running Tests
-
-```bash
-pytest -v tests/
+```text
+http://127.0.0.1:5000
 ```
 
-### Test Coverage (149 Phase 1 + 47 Phase 2 = 196 tests)
+The development server runs with `debug=True` on port 5000.
 
-**Phase 1:**
-- All 11 seasons present in male/female data + engine
-- `refine_season()` boundary coverage (warm/cool/neutral × depth)
-- `refine_with_draping()` logic (same family, different family, distance)
-- Weighted voting in `get_season_confidence()`
-- Garment-role enforcement (no bottom-restricted color as pant)
-- Curated combination prioritization
-- Upload validation & cleanup functions
-- Full pipeline for all seasons × categories (male + female)
-- Stylist explainer deterministic fallback
+### Optional environment variables
 
-**Phase 2:**
-- CIELAB `delta_e` accuracy (white/black/red reference points)
-- Catalog loading (48 items, 6 brands, 3 marketplaces, all categories)
-- CIELAB conversion accuracy (sRGB → XYZ → Lab)
-- Palette match scoring with avoid-color penalties
-- Catalog filtering by season/gender/category/role
-- Combination generation across all 11 seasons × both genders
-- Garment-role enforcement in combinations
-- Clash detection in combinations
-- Body measurement estimation (male/female, 5 body shapes)
-- Size chart loading (18 charts, all 6 sizes)
-- Best size finding with ease preferences (slim/regular/relaxed)
-- Fit classification (Too Tight → Oversized)
-- Combination fit evaluation with cross-brand sizes
-- Cross-brand size equivalents across 6 brands
-- 2.5D morph parameter generation (male/female, all fit statuses)
-- Full integration: all 11 seasons × all categories × both genders
-
----
-
-## 📁 Project Structure
-
-```
-color-analyzis/
-├── app.py                      # Flask server, routes, upload handling
-├── main.py                     # Core analysis: hex extraction, season classification
-├── outfit_engine_v2.py         # Recommendation engine, curated combos, role filter
-├── male_season_data.py         # 11 seasons: palette, rules, fabrics, fits, combos
-├── female_categories_data.py   # 11 seasons × 4 female categories
-├── stylist_explainer.py        # Optional LLM stylist (Ollama) + deterministic fallback
-├── catalog_service.py          # CIELAB matching, catalog combos, shoppable pairs
-├── size_intelligence.py        # Body estimation, fit eval, cross-brand sizes, 2.5D morph
-├── catalog_products.json       # 48 sample catalog items (sample data)
-├── brand_size_charts.json      # 18 approximate reference size charts
-├── index.html                  # SPA frontend (vanilla JS, 2.5D SVG visualizer)
-├── face_landmarker.task        # MediaPipe model (required)
-├── tests/
-│   ├── test_color_engine.py    # Phase 1 tests (149 tests)
-│   └── test_catalog_and_preview.py  # Phase 2 tests (47 tests)
-├── requirements.txt
-├── .gitignore
-├── PRD.md                      # Product Requirements Document
-└── README.md
-```
-
----
-
-## ⚙️ Configuration (Environment Variables)
+Set these in your shell before starting `python app.py`. Core analysis and local recoloring need no environment variables or API keys.
 
 | Variable | Default | Description |
-|----------|---------|-------------|
-| `ENABLE_LLM_STYLIST` | `false` | Enable Ollama-based personalized explanations |
-| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server URL |
-| `OLLAMA_MODEL` | `llama3.2:3b` | Model name for stylist |
-| `LLM_TIMEOUT` | `5` | Seconds before fallback to deterministic template |
+|---|---|---|
+| `ENABLE_CLOUD_VTON` | `true` | Set to `false` to disable the optional AI Try-On endpoint. The tab remains visible; requests return a clear 503 message. |
+| `VTON_SPACE_ID` | `yisol/IDM-VTON` | Hugging Face Space ID for the IDM-VTON integration. |
+| `HF_TOKEN` | unset | Optional Hugging Face token for gated/private Spaces or higher quota. |
+| `VTON_API_NAME` | `/tryon` | Gradio endpoint name (a leading slash is added if omitted). |
+| `VTON_TIMEOUT_SECONDS` | `180` | Wall-clock timeout for the Space call; values below 5 are clamped to 5. |
+
+Optional local stylist (disabled by default):
+
+| Variable | Default | Description |
+|---|---|---|
+| `ENABLE_LLM_STYLIST` | `false` | Set to `true` to use Ollama for outfit explanations. |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server URL. |
+| `OLLAMA_MODEL` | `llama3.2:3b` | Model used for stylist explanations. |
+| `LLM_TIMEOUT` | `5` | Timeout in seconds before falling back to deterministic templates. |
 
 ---
 
-## 🔒 Privacy & Security
+## Testing & Validation
 
-- **No persistent face storage** — Raw uploads deleted immediately after analysis
-- **Per-request face crops** — Saved as `uploads/{uuid}_face_crop.jpg`, served via `/face_crop/<filename>`
-- **Automatic cleanup** — Crops older than 30 minutes purged on each request
-- **Filename sanitization** — `werkzeug.utils.secure_filename` + UUID prefix
-- **Extension validation** — Only jpg/jpeg/png/webp allowed
-- **Size limit** — 10 MB max per file
-- **No hardcoded origins** — Frontend uses `window.location.origin` for API calls
+### Automated tests
 
----
-
-## 🎨 Season Definitions (refine_season logic)
-
-| Warmth | Luminance | Season |
-|--------|-----------|--------|
-| > 0.08 (warm) | < 90 | Deep Autumn |
-| > 0.08 | 90–159 | True Autumn |
-| > 0.08 | 160–194 | Soft Autumn |
-| > 0.08 | ≥ 195 | True Spring |
-| < 0.02 (cool) | < 90 | Deep Winter |
-| < 0.02 | 90–124 | True Winter |
-| < 0.02 | 125–159 | True Summer |
-| < 0.02 | ≥ 160 | Light Summer |
-| 0.02–0.08 (neutral) | < 90 | Dark Autumn |
-| 0.02–0.08 | 90–124 | Soft Autumn |
-| 0.02–0.08 | 125–159 | Soft Summer |
-| 0.02–0.08 | ≥ 160 | Light Spring |
-
-*Warmth = R_ratio - B_ratio (lighting-invariant). Luminance = 0.299R + 0.587G + 0.114B.*
-
----
-
-## 🧩 Phase 2: Catalog & Preview Details
-
-### Catalog Products (`catalog_products.json`) — Sample Data
-
-48 sample catalog items (sample data, not live inventory) across:
-- **Marketplaces**: Myntra, Amazon, Ajio
-- **Brands**: FabIndia, Allen Solly, Roadster, H&M, W for Woman, Biba
-- **Categories**: 
-  - Male: formal, casual, semi_formal, streetwear (top, bottom)
-  - Female: saree, churidar, western_casual, indo_western (top, bottom, drape)
-- **Fields**: id, marketplace, brand, title, gender, category, garment_role, garment_type, primary_hex, color_name, price_inr, size_chart_key, product_url
-
-### Color Matching Pipeline
-
-1. **sRGB → CIELAB** conversion (D65 white point, CIE76 ΔE)
-2. **Palette Scoring**: min ΔE to any season palette color → 0-100 score
-3. **Avoid Penalty**: ΔE < 8 to avoid color → 50% score reduction
-4. **Filter**: min_score threshold (default 30) → ranked candidates
-5. **Combination Building**: 
-   - Curated color pairs first (from `curated_combinations`)
-   - Fallback: top × bottom pairing by tone rules + role filter + clash check
-   - Female: add drape if available
-6. **Harmony Scoring**: color distance → tonal (70) / harmonious (90) / complementary (85) / bold (50)
-
-### Size Intelligence
-
-**Body Estimation**: Height + Weight + Gender + Body Shape → Measurements
-- Male shapes: rectangle, inverted_triangle, trapezoid, oval
-- Female shapes: rectangle, pear, hourglass, apple, inverted_triangle
-- BMI-based base + shape multipliers
-
-**Fit Evaluation**:
-- Ease = Garment_cm - Body_cm
-- Classification: Too Tight (<0) → Slim (0-3) → Ideal (3-8) → Relaxed (8-12) → Oversized (>12)
-- Tension lines: chest/bust, shoulder_drop, hem_drop
-
-**Cross-Brand**: Best size per brand for same measurements → side-by-side table
-
-### 2.5D Morph Parameters
-
-```json
-{
-  "skin_hex": "#D4A574",
-  "base_proportions": { "shoulder_width": 0.42, "chest_width": 0.38, ... },
-  "modifiers": {
-    "shoulder_scale": 1.05,
-    "torso_ease_px": 12,
-    "bottom_ease_px": 8,
-    "hem_drop_px": 15,
-    "show_tension_lines": true,
-    "tension_areas": ["chest/bust", "shoulder_drop"]
-  },
-  "fit_summary": { "top": "Ideal / Regular", "bottom": "Relaxed", ... }
-}
+```bash
+pytest -q
 ```
 
-**SVG Mannequin**: Parametric paths scaled by modifiers, tinted with user's skin hex, garments rendered in item colors. This 2.5D preview is an approximate fit preview only, not a guarantee of real-world fit.
+The current checkout reports:
+
+```text
+267 passed
+```
+
+Coverage includes:
+
+- All 11 seasons across male/female data and the recommendation engine.
+- Season boundary logic, multi-photo weighted voting, and drape refinement.
+- Catalog loading, CIELAB conversion/ΔE scoring, season filtering, and combination generation.
+- Size-chart loading, body measurement estimation, fit classification, cross-brand sizes, and 2.5D morph parameters.
+- Recolor mask quality, LAB darkening/lightening, fold preservation, strength clamping, and endpoint cleanup.
+- VTON success, token forwarding, disabled mode, queue/timeout handling, image preparation, bottom trimming, and temp-file cleanup.
+- Frontend JavaScript syntax regression checks.
+
+### Labeled-photo validation (optional)
+
+The optional accuracy harness is expected at `validation/run_validation.py`:
+
+```bash
+python validation/run_validation.py
+```
+
+It is intended for comparing predictions against labeled photos placed under `validation/photos/` (gitignored).
+
+> **Current checkout note:** `validation/run_validation.py` is not present in this checkout. Add or restore the harness locally before running the command above.
 
 ---
 
-## 🛠 Troubleshooting
+## Troubleshooting
 
 | Issue | Solution |
-|-------|----------|
-| `face_landmarker.task` not found | Download from MediaPipe, place in project root |
-| `ModuleNotFoundError: mediapipe` | `pip install mediapipe` (requires Python 3.10–3.12) |
-| Face not detected | Use well-lit, front-facing photo, no sunglasses |
-| Port 5000 in use | Change `app.run(port=5001)` or kill existing process |
-| Mobile can't connect | Check firewall, ensure same Wi-Fi, use laptop LAN IP |
-| Preview modal not opening | Check browser console for JS errors, ensure combo has catalog_combinations |
+|---|---|
+| `face_landmarker.task` not found | Run `python download_model.py`, or place the model in the project root. |
+| Recolor says model unavailable | Download `selfie_multiclass_256x256.tflite` and place it in the project root. |
+| `ModuleNotFoundError: mediapipe` | Activate the virtual environment and `pip install -r requirements.txt`; use a Python version with a MediaPipe wheel. |
+| Face not detected | Use a clear, front-facing, well-lit photo without sunglasses or heavy filters. |
+| AI Try-On says queue is busy / Space unavailable | Retry in a minute; free ZeroGPU capacity is shared. Set `ENABLE_CLOUD_VTON=false` to disable the feature. |
+| AI Try-On times out | Increase `VTON_TIMEOUT_SECONDS` or retry when the Space is less busy. |
+| Port 5000 already in use | Stop the other process or change the port in `app.py`. |
+| Recolor mask quality is low | Use a closer, well-lit photo where the shirt is clearly visible. |
+| Validation harness missing | Restore `validation/run_validation.py` locally; labeled photos belong in `validation/photos/` and are gitignored. |
 
 ---
 
-## 📄 License
+## Notes and Limitations
 
-MIT License — see `PRD.md` for full product specification.
-
----
-
-## 🙏 Acknowledgments
-
-- MediaPipe Face Landmarker for robust face detection
-- Korean Seasonal Color Analysis methodology
-- *A Dictionary of Color Combinations* (Seigensha) for curated harmonies
-- CIE Colorimetry standards for CIELAB/ΔE implementation
+- Seasonal color analysis is a styling aid, not a clinical or medical assessment.
+- Catalog items, prices, and product URLs are **sample data**, not live inventory.
+- Size charts are **approximate reference charts**; brand sizing varies.
+- The 2.5D mannequin is an **approximate fit preview**.
+- AI Try-On is a **beta** feature that depends on a shared external Space and network availability.
+- The core analysis, recommendations, and local recoloring work without cloud services or API keys.
